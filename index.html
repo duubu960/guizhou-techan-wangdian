@@ -976,7 +976,7 @@
           }
         }
         if (/库存|有货|现货/.test(t)) {
-          return "亲，店里 6 款都有货：豆豉粑库存 7000、茶饼 2999、辣椒面 90000、抹茶乳酪酥饼 8000、刺梨酥 2000、礼盒 1200。您想看哪款，我帮您细说~";
+          return "亲，店里 12 款都有货，库存都充足。您想看哪款，我帮您细说~";
         }
         if (/谢谢|感谢/.test(t)) return "不客气亲，能帮到您就好，还有其他想了解的随时问我~";
         if (/再见|拜拜/.test(t)) return "好的亲，欢迎下次再来，看中哪款随时喊我，祝您生活愉快~";
@@ -994,9 +994,8 @@
         return "亲，这个问题我先记下了。您可以换个说法再问我，或者点开下方的话题：保质期、发货、快递、优惠、破损退换，我都能马上答您~";
       }
 
-      var typingRow = null;
       function botReply(userText) {
-        typingRow = document.createElement("div");
+        var typingRow = document.createElement("div");
         typingRow.className = "msg";
         typingRow.innerHTML = '<span class="av">' + AVATAR_SVG + '</span><div class="bub"><span class="typing"><i></i><i></i><i></i></span></div>';
         $("chatBody").appendChild(typingRow); scrollChat();
@@ -1035,6 +1034,7 @@
         askBot(v);
       });
       $("chatClose").addEventListener("click", closeChat);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeChat(); closeCart(); } });
       $("chatMask").addEventListener("click", closeChat);
       $("cartClose").addEventListener("click", closeCart);
       $("sheetMask").addEventListener("click", closeCart);
