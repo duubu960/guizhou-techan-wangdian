@@ -225,8 +225,9 @@ function subject(sub){
   <div class="modegrid">
     ${mode('🎲','快速刷题','混合随机，碎片时间刷',`start('${sub}','random')`)}
     ${mode('📖','顺序练习','选择→判断→填空→解答',`start('${sub}','seq')`)}
-    ${mode('⚡','快速背题','先想答案，再翻开对',`start('${sub}','memorize')`)}
-    ${mode('📝','模拟考试','20 题交卷出分',`start('${sub}','exam')`)}
+    ${mode('⚡','快速背题','随机翻答案快速记',`start('${sub}','memorize')`)}
+    ${mode('🧠','顺序背题','按顺序看题记答案',`start('${sub}','memseq')`)}
+    ${mode('📝','模拟考试','20 题限时30分钟出分',`start('${sub}','exam')`)}
     ${mode('❌','错题重练','还剩 '+st.wrong+' 道待巩固',`start('${sub}','wrong')`)}
     ${mode('⭐','收藏练习','只练你标星的题',`start('${sub}','fav')`)}
   </div>
@@ -252,12 +253,12 @@ function buildQueue(sub,mode,filter){
   if(mode==='fav')qs=qs.filter(q=>peek(sub,q.id).fav);
   if(mode==='exam')qs=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type))).slice(0,20).sort(byType);
   else if(mode==='sprint'){
-    const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return r.w>0&&r.streak<2}));
+    const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return (r.w>0&&r.streak<2)||r.fav||r.mark==='unmastered'||r.mark==='fuzzy'}));
     const fresh=shuffle(qs.filter(q=>!peek(sub,q.id).a));
     const rest=shuffle(qs.filter(q=>peek(sub,q.id).a&&!(peek(sub,q.id).w>0&&peek(sub,q.id).streak<2)));
     qs=[...wrong.sort(byType),...fresh.sort(byType),...rest.sort(byType)].slice(0,20);
   }
-  else if(mode==='seq'||mode==='filter')qs=[...qs].sort(byType);
+  else if(mode==='seq'||mode==='filter'||mode==='memseq')qs=[...qs].sort(byType);
   else qs=shuffle(qs);
   return qs;
 }
@@ -289,7 +290,7 @@ function startFilter(sub,f){startQ(sub,'filter',f)}
 function startQ(sub,mode,filter){
   const qs=buildQueue(sub,mode,filter);
   if(!qs.length){alert(mode==='wrong'?'还没有错题，先刷几道吧':mode==='fav'?'还没有收藏的题':'这里暂时没题');return}
-  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length};
+  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,deadline:mode==='exam'?Date.now()+30*60*1000:null};
   render();
 }
 function cur(){return session.qs[session.i]}
@@ -314,6 +315,7 @@ function grade(q,ok){
   if(ok){r.c++;r.streak++;const gain=10+Math.min(combo,10);S._p.points+=gain;S._p.exp+=gain;
     if(session.mode!=='exam'){praise();beep([784,1047]);buzz(25)}}
   else{r.w++;r.streak=0;r.lastWrong=Date.now();combo=0;if(session.mode!=='exam'){beep([330,262],0.16);buzz([35,50,35])}}
+  if(ok&&r.streak>=2)r.mark='mastered';if(!ok)r.mark='unmastered';
   achCheck();
   save();
   if(session.mode==='sprint'){
@@ -326,11 +328,11 @@ function render(){
   if(!q)return finish();
   const r=peek(sub,q.id);
   let body='';
-  if(session.mode==='memorize'){
+  if(session.mode==='memorize'||session.mode==='memseq'){
     body=(q.options||[]).map(o=>`<div class="opt"><span class="k">${o.key}</span><span>${esc(o.text)}</span></div>`).join('')+
     (session.shown?`<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
-      <div class="grid"><button class="btn ghost" onclick="selfGrade(false)">还不熟</button><button class="btn" onclick="selfGrade(true)">会了</button></div>`
-      :`<button class="btn gold" onclick="session.shown=true;render()">看答案</button>`);
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><button class="btn ghost" onclick="markGrade('unmastered')">没记住</button><button class="btn ghost" onclick="markGrade('fuzzy')">模糊</button><button class="btn" onclick="markGrade('mastered')">记住了</button></div>`
+      :`<button class="btn gold" onclick="session.shown=true;render()">揭晓答案</button>`);
   }else if(q.type==='single'||q.type==='judge'){
     const opts=q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options;
     body=opts.map(o=>{let cls='opt';if(session.graded!==null){if(o.key===q.answer)cls+=' right';else if(session.sel.has(o.key))cls+=' wrong'}
@@ -344,16 +346,21 @@ function render(){
       (session.graded===null?`<div class="grid" style="margin-top:12px"><button class="btn ghost" onclick="showSelf()">看答案自评</button><button class="btn" onclick="submitFill()">提交</button></div>`:'');
   }else{
     body=session.shown?`<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
-      <div class="grid"><button class="btn ghost" onclick="selfGrade(false)">还不熟</button><button class="btn" onclick="selfGrade(true)">会了</button></div>`
+      <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><button class="btn ghost" onclick="markGrade('unmastered')">没记住</button><button class="btn ghost" onclick="markGrade('fuzzy')">模糊</button><button class="btn" onclick="markGrade('mastered')">记住了</button></div>`
       :`<div class="meta">先在心里把要点说一遍，再点开对答案。</div><button class="btn gold" onclick="session.shown=true;render()">看参考答案</button>`;
   }
   let feedback='';
   if(session.graded!==null&&session.mode!=='exam'){
-    feedback=`<div class="ans ${session.graded?'ok':'no'}">${session.graded?'✅ 答对了':'❌ 答错了'}\n${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>`;
+    feedback=`<div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
+      <button class="btn ghost" onclick="setMark('unmastered')">未掌握</button>
+      <button class="btn ghost" onclick="setMark('fuzzy')">模糊</button>
+      <button class="btn ghost" onclick="setMark('mastered')">已掌握</button></div>
+      <div class="ans ${session.graded?'ok':'no'}">${session.graded?'✅ 答对了':'❌ 答错了'}\n${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>`;
   }
   const pct=Math.round(session.i/session.qs.length*100);
+  const examHtml=session.deadline?`<div class="focusbar"><span>📝 模拟考试</span><span id="etimer">30:00</span><span>已答 ${Object.keys(session.examAns).length}/${session.qs.length}</span></div>`:'';
   const focusHtml=session.focus?`<div class="focusbar"><span>🧘 专注中</span><span id="ftimer">00:00</span><span>连对 ${combo}</span></div>`:'';
-  app.innerHTML=focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
+  app.innerHTML=examHtml+focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
     <button class="back" onclick="toggleFav()">${r.fav?'⭐':'☆'} 收藏</button></div>
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="qcard"><span class="tag">${TYPE[q.type]}</span>${q.chapter?`<span class="tag">${esc(q.chapter)}</span>`:''}<span class="tag">第${q.no}题</span>
@@ -363,6 +370,11 @@ function render(){
     ${session.mode==='exam'&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
       :`<button class="btn" style="flex:2" onclick="next()">下一题 ›</button>`}
   </div></div>`;
+  if(session.deadline){clearInterval(focusTimer);focusTimer=setInterval(()=>{const el=document.getElementById('etimer');
+    if(!el||!session||!session.deadline){clearInterval(focusTimer);return}
+    const left=Math.max(0,session.deadline-Date.now());
+    el.textContent=String(Math.floor(left/60000)).padStart(2,'0')+':'+String(Math.floor(left%60000/1000)).padStart(2,'0');
+    if(left<=0){clearInterval(focusTimer);toast('时间到，自动交卷');finishExam()}},500)}
   if(session.focus){clearInterval(focusTimer);focusTimer=setInterval(()=>{const el=document.getElementById('ftimer');
     if(!el||!session||!session.focus){clearInterval(focusTimer);return}
     const sec=Math.floor((Date.now()-session.focus)/1000);
@@ -394,6 +406,9 @@ function renderSelf(){const q=cur();app.querySelector('.q').insertAdjacentHTML('
   `<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
    <div class="grid"><button class="btn ghost" onclick="selfGrade(false)">还不熟</button><button class="btn" onclick="selfGrade(true)">会了</button></div>`)}
 function selfGrade(ok){grade(cur(),ok);next()}
+function markGrade(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();
+ grade(q,m==='mastered');if(m!=='mastered')toast(m==='fuzzy'?'已标记模糊，会优先复习':'已标记未掌握，会反复出现');next()}
+function setMark(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();toast({mastered:'已掌握 ✓',fuzzy:'标记模糊',unmastered:'标记未掌握'}[m]);render()}
 function next(){session.i++;session.sel=new Set();session.shown=false;session.graded=null;render()}
 function prev(){if(session.i>0){session.i--;session.sel=new Set();session.shown=false;session.graded=null;render()}}
 function finish(){
