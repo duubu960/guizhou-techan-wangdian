@@ -61,6 +61,28 @@ input[type=text]:focus{border-color:var(--gold)}
 .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px}
 .step{background:rgba(10,16,30,.42);border:1px solid var(--line);border-radius:16px;padding:13px;font-size:13px;line-height:1.65;color:var(--mut)}
 .step b{color:var(--gold);display:block;font-size:15px;margin-bottom:3px}
+.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(120,190,230,.4);background:rgba(80,150,200,.12);color:#8fd0f2;border-radius:99px;padding:9px 16px;font-size:14px;font-weight:700}
+.bigt{font-size:44px;line-height:1.22;font-weight:900;letter-spacing:1px;margin:22px 0 14px}
+.bigt .hl{color:#6fc3e8}
+.statstrip{display:grid;grid-template-columns:1fr 1fr 1fr;background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:22px;padding:20px 8px;margin:20px 0;text-align:center}
+.statstrip .n{font-size:30px;font-weight:900}.statstrip .l{color:var(--mut);font-size:13px;margin-top:5px}
+.statstrip>div+div{border-left:1px solid var(--line)}
+.sprints{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px}
+.sprint{border:0;text-align:left;cursor:pointer;color:#fff;border-radius:24px;padding:20px;background:linear-gradient(160deg,#e0654f,#c94a3d);box-shadow:0 18px 36px rgba(201,74,61,.35);font-family:inherit}
+.sprint:active{transform:scale(.985)}
+.sprint .ic{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px}
+.sprint b{font-size:19px;display:block;line-height:1.4}
+.sprint span{font-size:13.5px;opacity:.92;line-height:1.65;display:block;margin-top:6px}
+.bigcard{cursor:pointer;border-radius:26px;padding:24px;margin:16px 0;position:relative;overflow:hidden;border:1px solid var(--line);box-shadow:0 22px 46px rgba(0,0,0,.45)}
+.bigcard:active{transform:scale(.99)}
+.bigcard.data{background:linear-gradient(150deg,#173a5e,#1d5f7a 70%,#2a7d8c)}
+.bigcard.chinese{background:linear-gradient(150deg,#2b2135,#5a2e35 70%,#7a3b3b)}
+.bigcard:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 14px,rgba(255,255,255,.035) 14px 15px)}
+.bigcard>*{position:relative}
+.bigcard h2{font-size:34px;margin:16px 0 8px;letter-spacing:1px}
+.bigcard .slogan{font-size:16px;opacity:.92}
+.bigcard .row{display:flex;justify-content:space-between;align-items:center}
+.bigcard .cnt{font-weight:800}
 .eyebrow{color:var(--teal);font-size:12.5px;letter-spacing:3px;font-weight:800;margin-bottom:8px}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
@@ -88,16 +110,25 @@ function answerText(q){
   return '参考答案：\n'+(q.points||[]).join('\n');
 }
 function home(){
-  const all=Object.keys(DATA).map(k=>stats(k));
-  const tot=all.reduce((a,x)=>a+x.total,0),done=all.reduce((a,x)=>a+x.done,0),wrong=all.reduce((a,x)=>a+x.wrong,0);
-  app.innerHTML=`<div class="hero"><div class="eyebrow">FINAL REVIEW · 期末冲刺</div><h1>期末答题复习</h1><div class="sub" style="margin:0">两科共 ${tot} 题 · 已答 ${done} · 错题 ${wrong} · 进度保存在这台手机上</div>
-  <div class="bar"><i style="width:${tot?Math.round(done/tot*100):0}%"></i></div>
-  <div class="steps"><div class="step"><b>1 选科目</b>点下面任意一科</div><div class="step"><b>2 考前冲刺</b>错题没答优先</div><div class="step"><b>3 连对两次</b>才算真正过关</div></div></div>`+
-  Object.keys(DATA).map(sub=>{const d=DATA[sub],st=stats(sub);return `<div class="card subj ${sub}" onclick="subject('${sub}')">
-    <h2>${d.icon} ${d.name}</h2><div class="meta">共 ${st.total} 题 · 已答 ${st.done} · 错题 ${st.wrong}${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div>
-    <div class="bar"><i style="width:${st.pct}%"></i></div><div class="meta">进度 ${st.pct}% · 点这里开始刷 ›</div>
-    <div class="chips"><span class="chip">🔥 考前冲刺</span><span class="chip">⚡ 快速背题</span><span class="chip">📝 模拟考试</span><span class="chip">❌ 错题重练</span></div></div>`}).join('')+
-  `<div class="card"><b>📌 刷题顺序</b><div class="meta" style="margin-top:8px">先选择题 → 判断题 → 填空题 → 解答题放最后。答错会显示一句话速记，隔几道再考你一次。</div></div>`;
+  const ds=stats('data'),cs=stats('chinese');
+  const done=ds.done+cs.done,wrong=ds.wrong+cs.wrong;
+  const acc=done?Math.round((ds.right+cs.right)/done*100):0;
+  const sprintCard=(sub,st,name)=>`<button class="sprint" onclick="start('${sub}','sprint')"><div class="ic">🔥</div><b>${name}冲刺</b><span>待巩固 ${st.total-st.right} 题 · 错题 ${st.wrong} · 未答 ${st.total-st.done}</span></button>`;
+  const bigCard=(sub,st,name,tag,slogan,types)=>`<div class="bigcard ${sub}" onclick="subject('${sub}')">
+    <div class="row"><span class="chip">${tag}</span><span class="cnt">共 ${st.total} 题</span></div>
+    <h2>${name}</h2><div class="slogan">${slogan}</div>
+    <div class="meta" style="color:rgba(255,255,255,.8);margin-top:10px">${types} · 已答 ${st.done} · 错题 ${st.wrong}${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div>
+    <div class="bar"><i style="width:${st.pct}%"></i></div><div class="meta" style="color:rgba(255,255,255,.85)">进度 ${st.pct}% · 点这里开始刷 ›</div></div>`;
+  app.innerHTML=`<span class="pill">🔥 期末冲刺 · 两科共 278 题</span>
+  <div class="bigt">今晚刷哪科，<br>把题<span class="hl">刷透</span>再睡。</div>
+  <div class="sub">选一科开始。进度、错题、收藏都会自动保存，关掉再打开还在。</div>
+  <div class="statstrip"><div><div class="n">${done} <span style="font-size:16px;color:var(--mut)">/ 278</span></div><div class="l">已答题目</div></div>
+  <div><div class="n">${acc}%</div><div class="l">总正确率</div></div>
+  <div><div class="n">${wrong}</div><div class="l">错题待重练</div></div></div>
+  <div class="sprints">${sprintCard('data',ds,'数据化运营')}${sprintCard('chinese',cs,'大学语文')}</div>
+  <div class="meta">考前冲刺一轮 20 题：错题和没答过的先来，同类里选择题先、解答题最后，答错隔几题再出现，连对 2 次才算过关。</div>
+  ${bigCard('data',ds,'数据化运营','市场判断 · 选品 · 竞店分析','看懂数据，把店铺运营明白','单选 50 · 多选 50 · 解答 15')}
+  ${bigCard('chinese',cs,'大学语文','名篇精读 · 名句默写 · 写作','读懂篇目，把名句记牢','单选 47 · 多选 19 · 判断 10 · 填空 41 · 简答论述 42 · 写作 4')}`;
   window.scrollTo(0,0);
 }
 function weakList(sub){
