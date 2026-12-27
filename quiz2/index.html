@@ -147,6 +147,10 @@ body:not(.light) .examcard{background:linear-gradient(150deg,rgba(255,255,255,.1
 .bigcard.chinese{background:linear-gradient(150deg,#3a2a4a,#6d3550 62%,#9a4a52)}
 .opt{border-radius:20px}
 .opt .k{border-radius:50%}
+body .opt.sel{border:2.5px solid #2f7fe0!important;background:linear-gradient(165deg,#dbeeff,#c4e2ff)!important;box-shadow:0 0 0 2px rgba(47,127,224,.35),0 10px 24px rgba(47,127,224,.3)!important}
+body .opt.sel .k{background:#2f7fe0!important;color:#fff!important}
+.opt .chk{margin-left:auto;flex:0 0 26px;height:26px;border-radius:50%;background:#2f7fe0;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+.selbar{text-align:center;color:#2f7fe0;font-weight:800;margin:6px 0 2px;font-size:15px}
 .btn{border-radius:99px}
 .mode{border-radius:22px}
 .pill{backdrop-filter:blur(8px)}
@@ -363,8 +367,8 @@ function render(){
       return `<button class="${cls}" onclick="pickSingle('${o.key}')"><span class="k">${o.key}</span><span>${esc(o.text)}</span></button>`}).join('');
   }else if(q.type==='multi'){
     body=q.options.map(o=>{let cls='opt';if(session.graded!==null){if(q.answer.includes(o.key))cls+=' right';else if(session.sel.has(o.key))cls+=' wrong'}else if(session.sel.has(o.key))cls+=' sel';
-      return `<button class="${cls}" onclick="pickMulti('${o.key}')"><span class="k">${o.key}</span><span>${esc(o.text)}</span></button>`}).join('')+
-      (session.graded===null?`<button class="btn" onclick="submitMulti()">提交答案</button>`:'');
+      return `<button class="${cls}" onclick="pickMulti('${o.key}')"><span class="k">${o.key}</span><span>${esc(o.text)}</span>${session.graded===null&&session.sel.has(o.key)?'<span class="chk">✓</span>':''}</button>`}).join('')+
+      (session.graded===null?`<div class="selbar">${session.sel.size?'已选：'+[...session.sel].sort().join('、')+'（再点一次取消）':'多选题，点选你要的选项'}</div><button class="btn" onclick="submitMulti()">提交答案${session.sel.size?'（已选 '+session.sel.size+' 项）':''}</button>`:'');
   }else if(q.type==='fill'){
     body=`<input type="text" id="fillin" placeholder="输入答案" autocomplete="off">`+
       (session.graded===null?`<div class="grid" style="margin-top:12px"><button class="btn ghost" onclick="showSelf()">看答案自评</button><button class="btn" onclick="submitFill()">提交</button></div>`:'');
