@@ -375,7 +375,8 @@ function grade(q,ok){
     if(n<3){session.requeue[q.id]=n+1;const pos=Math.min(session.qs.length,session.i+5);session.qs.splice(pos,0,q)}
   }
 }
-function render(){
+function render(keepScroll){
+  const _sy=window.scrollY;
   const q=cur(),sub=session.sub;
   if(!q)return finish();
   const r=peek(sub,q.id);
@@ -431,7 +432,7 @@ function render(){
     if(!el||!session||!session.focus){clearInterval(focusTimer);return}
     const sec=Math.floor((Date.now()-session.focus)/1000);
     el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000)}
-  window.scrollTo(0,0);
+  if(keepScroll)window.scrollTo(0,_sy);else window.scrollTo(0,0);
 }
 function toggleFav(){const q=cur(),r=rec(session.sub,q.id);r.fav=r.fav?0:1;save();render()}
 function pickSingle(k){
@@ -441,7 +442,7 @@ function pickSingle(k){
   session.graded=ok;grade(q,ok);render();
   if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1900);
 }
-function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render()}
+function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render(true)}
 function submitMulti(){
   const q=cur(),sel=[...session.sel].sort().join(''),ok=sel===q.answer.split('').sort().join('');
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=sel||'（没选）';session.graded=ok;next();return}
