@@ -230,7 +230,7 @@ function home(){
       <button class="btn ghost" onclick="settingsPage()">⚙️ 设置</button>
     </div></div>
   <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:19px">📝 模拟考试</b><div class="meta">按题型配比抽 50 题 · 限时 60 分钟 · 交卷出分数</div></div>
+    <div><b style="font-size:19px">📝 模拟考试</b><div class="meta">只考单选·多选·判断 50 题 · 限时 60 分钟 · 交卷出分数</div></div>
     <div class="examnum">50<span>题</span></div></div>
     <div class="grid" style="margin-top:14px">
       <button class="btn gold" onclick="start('data','exam')">考数据化运营</button>
@@ -286,9 +286,9 @@ function buildQueue(sub,mode,filter){
   if(filter)qs=qs.filter(q=>TYPE[q.type]===filter||q.chapter===filter);
   if(mode==='wrong')qs=qs.filter(q=>{const r=peek(sub,q.id);return r.w>0&&r.streak<2});
   if(mode==='fav')qs=qs.filter(q=>peek(sub,q.id).fav);
-  if(mode==='exam'){const quota={single:20,multi:15,judge:5,fill:10};let picked=[];
+  if(mode==='exam'){const quota={single:25,multi:15,judge:10};let picked=[];
     for(const t in quota)picked=picked.concat(shuffle(qs.filter(q=>q.type===t)).slice(0,quota[t]));
-    if(picked.length<50){const rest=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type)&&!picked.includes(q)));picked=picked.concat(rest.slice(0,50-picked.length))}
+    if(picked.length<50){const rest=shuffle(qs.filter(q=>['single','multi','judge'].includes(q.type)&&!picked.includes(q)));picked=picked.concat(rest.slice(0,50-picked.length))}
     qs=picked.sort(byType)}
   else if(mode==='sprint'){
     const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return (r.w>0&&r.streak<2)||r.fav||r.mark==='unmastered'||r.mark==='fuzzy'}));
