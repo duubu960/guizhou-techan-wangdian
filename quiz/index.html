@@ -83,6 +83,16 @@ input[type=text]:focus{border-color:var(--gold)}
 .bigcard .slogan{font-size:16px;opacity:.92}
 .bigcard .row{display:flex;justify-content:space-between;align-items:center}
 .bigcard .cnt{font-weight:800}
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.mode{border:1px solid var(--line);background:linear-gradient(165deg,rgba(255,255,255,.09),rgba(255,255,255,.04));color:var(--ink);border-radius:20px;padding:18px 16px;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 12px 28px rgba(0,0,0,.3)}
+.mode:active{transform:scale(.985)}
+.mode .ic{font-size:24px;margin-bottom:9px}
+.mode b{font-size:16.5px;display:block}
+.mode span{color:var(--mut);font-size:12.5px;line-height:1.6;display:block;margin-top:4px}
+.qcard{background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.035));border:1px solid var(--line);border-radius:24px;padding:22px;margin:16px 0 6px;box-shadow:0 18px 40px rgba(0,0,0,.38)}
+.qcard .q{margin:12px 0 4px}
+.wbar{height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;width:110px}
+.wbar i{display:block;height:100%;background:linear-gradient(90deg,#e8736a,#e9c87e);border-radius:99px}
 .eyebrow{color:var(--teal);font-size:12.5px;letter-spacing:3px;font-weight:800;margin-bottom:8px}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
@@ -141,18 +151,22 @@ function subject(sub){
   const d=DATA[sub],st=stats(sub),weak=weakList(sub);
   const chapters=[...new Set(d.qs.map(q=>q.chapter).filter(Boolean))];
   const types=[...new Set(d.qs.map(q=>q.type))];
-  app.innerHTML=`<button class="back" onclick="home()">‹ 换科目</button><h1 style="font-size:28px">${d.icon} ${d.name}</h1>
-  <div class="sub">共 ${st.total} 题 · 已答 ${st.done} · 错题 ${st.wrong}${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div>
-  <button class="btn gold" onclick="start('${sub}','sprint')">🔥 考前冲刺（错题+没答优先）</button>
-  <div class="grid">
-    <button class="btn" onclick="start('${sub}','random')">🎲 快速刷题</button>
-    <button class="btn ghost" onclick="start('${sub}','seq')">📖 顺序练习</button>
-    <button class="btn ghost" onclick="start('${sub}','memorize')">⚡ 快速背题</button>
-    <button class="btn ghost" onclick="start('${sub}','exam')">📝 模拟考试20题</button>
-    <button class="btn ghost" onclick="start('${sub}','wrong')">❌ 错题重练（${st.wrong}）</button>
-    <button class="btn ghost" onclick="start('${sub}','fav')">⭐ 收藏练习</button>
+  const mode=(icon,title,desc,fn)=>`<button class="mode" onclick="${fn}"><div class="ic">${icon}</div><b>${title}</b><span>${desc}</span></button>`;
+  app.innerHTML=`<button class="back" onclick="home()">‹ 换科目</button>
+  <div class="bigcard ${sub}" style="cursor:default"><div class="row"><span class="chip">${sub==='data'?'市场判断 · 选品 · 竞店分析':'名篇精读 · 名句默写 · 写作'}</span><span class="cnt">共 ${st.total} 题</span></div>
+  <h2>${d.name}</h2><div class="slogan">${sub==='data'?'看懂数据，把店铺运营明白':'读懂篇目，把名句记牢'}</div>
+  <div class="meta" style="color:rgba(255,255,255,.85);margin-top:10px">已答 ${st.done} · 错题 ${st.wrong}${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div>
+  <div class="bar"><i style="width:${st.pct}%"></i></div><div class="meta" style="color:rgba(255,255,255,.85)">进度 ${st.pct}%</div></div>
+  <button class="btn gold" style="padding:19px;font-size:18px" onclick="start('${sub}','sprint')">🔥 考前冲刺 · 错题和没答优先</button>
+  <div class="modegrid">
+    ${mode('🎲','快速刷题','混合随机，碎片时间刷',`start('${sub}','random')`)}
+    ${mode('📖','顺序练习','选择→判断→填空→解答',`start('${sub}','seq')`)}
+    ${mode('⚡','快速背题','先想答案，再翻开对',`start('${sub}','memorize')`)}
+    ${mode('📝','模拟考试','20 题交卷出分',`start('${sub}','exam')`)}
+    ${mode('❌','错题重练','还剩 '+st.wrong+' 道待巩固',`start('${sub}','wrong')`)}
+    ${mode('⭐','收藏练习','只练你标星的题',`start('${sub}','fav')`)}
   </div>
-  <div class="card"><b>🎯 薄弱点</b>${weak.length?weak.map(g=>`<div class="weakrow" onclick="startFilter('${sub}','${esc(g.k)}')"><span>${esc(g.k)}（答了${g.a}题）</span><span class="pct">${g.acc}% ›</span></div>`).join(''):'<div class="meta" style="margin-top:8px">先刷几道题，这里会自动算你哪块最弱，点一下就能专练那块。</div>'}</div>
+  <div class="card"><b>🎯 薄弱点</b>${weak.length?weak.map(g=>`<div class="weakrow" onclick="startFilter('${sub}','${esc(g.k)}')"><span>${esc(g.k)}<br><span class="meta">答了 ${g.a} 题</span></span><span style="display:flex;align-items:center;gap:10px"><span class="wbar"><i style="width:${g.acc}%"></i></span><span class="pct">${g.acc}% ›</span></span></div>`).join(''):'<div class="meta" style="margin-top:8px">先刷几道题，这里会自动算你哪块最弱，点一下就能专练那块。</div>'}</div>
   <div class="card"><b>按题型练</b><div class="grid" style="margin-top:12px">${types.map(t=>`<button class="btn ghost" onclick="startFilter('${sub}','${TYPE[t]}')">${TYPE[t]}</button>`).join('')}</div></div>
   ${chapters.length?`<div class="card"><b>按篇目练</b><div class="grid" style="margin-top:12px">${chapters.map(c=>`<button class="btn ghost" onclick="startFilter('${sub}','${esc(c)}')">${esc(c)}</button>`).join('')}</div></div>`:''}
   <button class="btn ghost" onclick="if(confirm('清空这科的进度和错题？')){S['${sub}']={};save();subject('${sub}')}">重置本科进度</button>`;
@@ -227,8 +241,8 @@ function render(){
   app.innerHTML=`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
     <button class="back" onclick="toggleFav()">${r.fav?'⭐':'☆'} 收藏</button></div>
   <div class="bar"><i style="width:${pct}%"></i></div>
-  <div style="margin-top:16px"><span class="tag">${TYPE[q.type]}</span>${q.chapter?`<span class="tag">${esc(q.chapter)}</span>`:''}<span class="tag">第${q.no}题</span></div>
-  <div class="q">${esc(q.question)}</div>${body}${feedback}
+  <div class="qcard"><span class="tag">${TYPE[q.type]}</span>${q.chapter?`<span class="tag">${esc(q.chapter)}</span>`:''}<span class="tag">第${q.no}题</span>
+  <div class="q">${esc(q.question)}</div></div>${body}${feedback}
   <div class="foot"><div class="in">
     <button class="btn ghost" style="flex:1" onclick="prev()">上一题</button>
     ${session.mode==='exam'&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
