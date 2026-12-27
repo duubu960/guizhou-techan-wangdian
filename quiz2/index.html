@@ -282,8 +282,8 @@ function buildQueue(sub,mode,filter){
     const rest=shuffle(qs.filter(q=>peek(sub,q.id).a&&!(peek(sub,q.id).w>0&&peek(sub,q.id).streak<2)));
     qs=[...wrong.sort(byType),...fresh.sort(byType),...rest.sort(byType)].slice(0,20);
   }
-  else if(mode==='seq'||mode==='filter'||mode==='memseq')qs=[...qs].sort(byType);
-  else qs=shuffle(qs);
+  else if(mode==='seq'||mode==='filter'||mode==='memseq'){const s=[...qs].sort(byType);qs=[...s.filter(q=>!peek(sub,q.id).a),...s.filter(q=>peek(sub,q.id).a)]}
+  else{const s=shuffle(qs);qs=[...s.filter(q=>!peek(sub,q.id).a),...s.filter(q=>peek(sub,q.id).a)]}
   return qs;
 }
 function dueWrong(sub){const now=Date.now();return DATA[sub].qs.filter(q=>{const r=peek(sub,q.id);
