@@ -360,6 +360,9 @@ function praise(){
     document.body.appendChild(c);setTimeout(()=>c.remove(),1600)}
 }
 function grade(q,ok){
+  session.wrongMap=session.wrongMap||{};session.rightSet=session.rightSet||{};
+  if(ok){session.rightSet[q.id]=q;delete session.wrongMap[q.id]}
+  else if(session.mode!=='exam'&&session.mode!=='exam2')session.wrongMap[q.id]={q,pick:session.lastPick||''};
   const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;r.lastAt=Date.now();
   const dk=todayKey();S._p.daily[dk]=S._p.daily[dk]||{a:0,c:0};S._p.daily[dk].a++;if(ok)S._p.daily[dk].c++;
   if(ok){r.c++;r.streak++;const gain=10+Math.min(combo,10);S._p.points+=gain;S._p.exp+=gain;
@@ -437,20 +440,20 @@ function render(keepScroll){
 function toggleFav(){const q=cur(),r=rec(session.sub,q.id);r.fav=r.fav?0:1;save();render()}
 function pickSingle(k){
   if(session.graded!==null)return;
-  session.sel=new Set([k]);const q=cur(),ok=k===q.answer;
+  session.sel=new Set([k]);session.lastPick=k;const q=cur(),ok=k===q.answer;
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=k;session.graded=ok;setTimeout(next,250);render();return}
   session.graded=ok;grade(q,ok);render();
   if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1900);
 }
 function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render(true)}
 function submitMulti(){
-  const q=cur(),sel=[...session.sel].sort().join(''),ok=sel===q.answer.split('').sort().join('');
+  const q=cur(),sel=[...session.sel].sort().join('');session.lastPick=sel;const ok=sel===q.answer.split('').sort().join('');
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=sel||'（没选）';session.graded=ok;next();return}
   session.graded=ok;grade(q,ok);render();
 }
 const norm=s=>String(s).replace(/[\s，。、；：,.!?！？《》“”‘’·—-]/g,'');
 function submitFill(){
-  const v=$('#fillin').value,q=cur(),ok=norm(v)===norm(q.answer)||norm(q.answer).includes(norm(v))&&norm(v).length>=2;
+  const v=$('#fillin').value,q=cur();session.lastPick=v;const ok=norm(v)===norm(q.answer)||norm(q.answer).includes(norm(v))&&norm(v).length>=2;
   if(session.mode==='exam'||session.mode==='exam2'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=v||'（没填）';session.graded=ok;next();return}
   session.graded=ok;grade(q,ok);render();
 }
@@ -468,8 +471,18 @@ function next(){session.i++;session.sel=new Set();session.shown=false;session.gr
 function prev(){if(session.i>0){session.i--;session.sel=new Set();session.shown=false;session.graded=null;render()}}
 function finish(){
   const sub=session.sub,st=stats(sub);
+  const wrongs=Object.values(session.wrongMap||{});
+  const rights=Object.keys(session.rightSet||{}).length;
   app.innerHTML=`<div class="card center"><div style="font-size:44px">🎉</div><h2>这一轮刷完了</h2>
-  <div class="meta">${DATA[sub].name} · 已答 ${st.done}/${st.total} · 错题还剩 ${st.wrong} 道${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div></div>
+  <div class="meta">${DATA[sub].name} · 本轮答对 ${rights} 题 · 还错 ${wrongs.length} 题</div>
+  <div class="meta">总进度 已答 ${st.done}/${st.total} · 错题还剩 ${st.wrong} 道${st.acc!==null?' · 总正确率 '+st.acc+'%':''}</div>
+  ${wrongs.length?`<button class="btn gold" style="margin-top:12px" onclick="document.getElementById('wronglist').scrollIntoView({behavior:'smooth'})">❌ 查看本轮全部 ${wrongs.length} 道错题</button>`:''}</div>
+  ${wrongs.length?`<div class="card" id="wronglist"><b>❌ 本轮错题详解（${wrongs.length} 道）</b><div class="meta">红色是你选的，绿色是正确答案</div>${wrongs.map(({q,pick},i)=>{
+    const opts=(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options);
+    const optsHtml=opts?opts.map(o=>{const isC=q.answer.includes(o.key),isP=pick&&pick.includes(o.key);
+      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
+    return `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="meta">错题 ${i+1} · ${TYPE[q.type]}${q.chapter?' · '+esc(q.chapter):''}</div><div style="font-weight:800;margin:4px 0 8px">${esc(q.question)}</div>${optsHtml}<div class="meta" style="color:var(--green);white-space:pre-wrap">${esc(answerText(q))}</div><div class="meta">💡 ${esc(tip(q))}</div></div>`}).join('')}</div>
+  <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">🎉 本轮没有错题，太稳了！</div>'}
   <button class="btn gold" onclick="start('${sub}','sprint')">🔥 再来一轮冲刺</button>
   <button class="btn ghost" onclick="subject('${sub}')">回科目页</button>
   <button class="btn ghost" onclick="home()">换科目</button>`;
