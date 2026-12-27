@@ -236,6 +236,13 @@ function home(){
       <button class="btn gold" onclick="start('data','exam')">考数据化运营</button>
       <button class="btn gold" onclick="start('chinese','exam')">考大学语文</button>
     </div></div>
+  <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:19px">✍️ 填空解答考试</b><div class="meta">只考填空题·解答题 30 题 · 限时 60 分钟 · 交卷出分数</div></div>
+    <div class="examnum">30<span>题</span></div></div>
+    <div class="grid" style="margin-top:14px">
+      <button class="btn gold" onclick="start('data','exam2')">考数据化运营</button>
+      <button class="btn gold" onclick="start('chinese','exam2')">考大学语文</button>
+    </div></div>
   ${bigCard('data',ds,'数据化运营','市场判断 · 选品 · 竞店分析','看懂数据，把店铺运营明白','单选 50 · 多选 50 · 解答 15')}
   ${bigCard('chinese',cs,'大学语文','名篇精读 · 名句默写 · 写作','读懂篇目，把名句记牢','单选 47 · 多选 19 · 判断 10 · 填空 41 · 简答论述 42 · 写作 4')}`;
   window.scrollTo(0,0);
@@ -262,7 +269,8 @@ function subject(sub){
     ${mode('📖','顺序练习','选择→判断→填空→解答',`start('${sub}','seq')`)}
     ${mode('⚡','快速背题','随机翻答案快速记',`start('${sub}','memorize')`)}
     ${mode('🧠','顺序背题','按顺序看题记答案',`start('${sub}','memseq')`)}
-    ${mode('📝','模拟考试','50 题限时60分钟交卷出分',`start('${sub}','exam')`)}
+    ${mode('📝','模拟考试','单选多选判断50题交卷出分',`start('${sub}','exam')`)}
+    ${mode('✍️','填空解答考试','填空解答30题交卷出分',`start('${sub}','exam2')`)}
     ${mode('❌','错题重练','还剩 '+st.wrong+' 道待巩固',`start('${sub}','wrong')`)}
     ${mode('⭐','收藏练习','只练你标星的题',`start('${sub}','fav')`)}
   </div>
@@ -289,6 +297,10 @@ function buildQueue(sub,mode,filter){
   if(mode==='exam'){const quota={single:25,multi:15,judge:10};let picked=[];
     for(const t in quota)picked=picked.concat(shuffle(qs.filter(q=>q.type===t)).slice(0,quota[t]));
     if(picked.length<50){const rest=shuffle(qs.filter(q=>['single','multi','judge'].includes(q.type)&&!picked.includes(q)));picked=picked.concat(rest.slice(0,50-picked.length))}
+    qs=picked.sort(byType)}
+  if(mode==='exam2'){const quota={fill:20,essay:10};let picked=[];
+    for(const t in quota)picked=picked.concat(shuffle(qs.filter(q=>q.type===t)).slice(0,quota[t]));
+    if(picked.length<30){const rest=shuffle(qs.filter(q=>['fill','essay'].includes(q.type)&&!picked.includes(q)));picked=picked.concat(rest.slice(0,30-picked.length))}
     qs=picked.sort(byType)}
   else if(mode==='sprint'){
     const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return (r.w>0&&r.streak<2)||r.fav||r.mark==='unmastered'||r.mark==='fuzzy'}));
@@ -328,7 +340,7 @@ function startFilter(sub,f){startQ(sub,'filter',f)}
 function startQ(sub,mode,filter){
   const qs=buildQueue(sub,mode,filter);
   if(!qs.length){alert(mode==='wrong'?'还没有错题，先刷几道吧':mode==='fav'?'还没有收藏的题':'这里暂时没题');return}
-  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,deadline:mode==='exam'?Date.now()+60*60*1000:null,examStart:mode==='exam'?Date.now():null};
+  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,deadline:(mode==='exam'||mode==='exam2')?Date.now()+60*60*1000:null,examStart:(mode==='exam'||mode==='exam2')?Date.now():null};
   render();
 }
 function cur(){return session.qs[session.i]}
@@ -351,13 +363,13 @@ function grade(q,ok){
   const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;r.lastAt=Date.now();
   const dk=todayKey();S._p.daily[dk]=S._p.daily[dk]||{a:0,c:0};S._p.daily[dk].a++;if(ok)S._p.daily[dk].c++;
   if(ok){r.c++;r.streak++;const gain=10+Math.min(combo,10);S._p.points+=gain;S._p.exp+=gain;
-    if(session.mode!=='exam'){praise();beep([784,1047]);buzz(25)}}
-  else{r.w++;r.streak=0;r.lastWrong=Date.now();combo=0;if(session.mode!=='exam'){beep([330,262],0.16);buzz([35,50,35])}}
+    if(session.mode!=='exam'&&session.mode!=='exam2'){praise();beep([784,1047]);buzz(25)}}
+  else{r.w++;r.streak=0;r.lastWrong=Date.now();combo=0;if(session.mode!=='exam'&&session.mode!=='exam2'){beep([330,262],0.16);buzz([35,50,35])}}
   if(ok&&r.streak>=2)r.mark='mastered';if(!ok)r.mark='unmastered';
   achCheck();
   save();
   if(session.mode==='sprint'&&ok&&r.streak>=2)session.passed++;
-  if(!ok&&session.mode!=='exam'){
+  if(!ok&&session.mode!=='exam'&&session.mode!=='exam2'){
     session.requeue=session.requeue||{};
     const n=session.requeue[q.id]||0;
     if(n<3){session.requeue[q.id]=n+1;const pos=Math.min(session.qs.length,session.i+5);session.qs.splice(pos,0,q)}
@@ -383,14 +395,14 @@ function render(){
       (session.graded===null?`<div class="selbar">${session.sel.size?'已选：'+[...session.sel].sort().join('、')+'（再点一次取消）':'多选题，点选你要的选项'}</div><button class="btn" onclick="submitMulti()">提交答案${session.sel.size?'（已选 '+session.sel.size+' 项）':''}</button>`:'');
   }else if(q.type==='fill'){
     body=`<input type="text" id="fillin" placeholder="输入答案" autocomplete="off">`+
-      (session.graded===null?`<div class="grid" style="margin-top:12px"><button class="btn ghost" onclick="showSelf()">看答案自评</button><button class="btn" onclick="submitFill()">提交</button></div>`:'');
+      (session.graded===null?(session.mode==='exam2'?`<button class="btn" style="margin-top:12px" onclick="submitFill()">提交</button>`:`<div class="grid" style="margin-top:12px"><button class="btn ghost" onclick="showSelf()">看答案自评</button><button class="btn" onclick="submitFill()">提交</button></div>`):'');
   }else{
     body=session.shown?`<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
       <div class="grid" style="grid-template-columns:1fr 1fr 1fr"><button class="btn ghost" onclick="markGrade('unmastered')">没记住</button><button class="btn ghost" onclick="markGrade('fuzzy')">模糊</button><button class="btn" onclick="markGrade('mastered')">记住了</button></div>`
       :`<div class="meta">先在心里把要点说一遍，再点开对答案。</div><button class="btn gold" onclick="session.shown=true;render()">看参考答案</button>`;
   }
   let feedback='';
-  if(session.graded!==null&&session.mode!=='exam'){
+  if(session.graded!==null&&session.mode!=='exam'&&session.mode!=='exam2'){
     feedback=`<div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:12px">
       <button class="btn ghost" onclick="setMark('unmastered')">未掌握</button>
       <button class="btn ghost" onclick="setMark('fuzzy')">模糊</button>
@@ -407,7 +419,7 @@ function render(){
   <div class="q">${esc(q.question)}</div></div>${body}${feedback}
   <div class="foot"><div class="in">
     <button class="btn ghost" style="flex:1" onclick="prev()">上一题</button>
-    ${session.mode==='exam'&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
+    ${(session.mode==='exam'||session.mode==='exam2')&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
       :`<button class="btn" style="flex:2" onclick="next()">下一题 ›</button>`}
   </div></div>`;
   if(session.deadline){clearInterval(focusTimer);focusTimer=setInterval(()=>{const el=document.getElementById('etimer');
@@ -438,7 +450,7 @@ function submitMulti(){
 const norm=s=>String(s).replace(/[\s，。、；：,.!?！？《》“”‘’·—-]/g,'');
 function submitFill(){
   const v=$('#fillin').value,q=cur(),ok=norm(v)===norm(q.answer)||norm(q.answer).includes(norm(v))&&norm(v).length>=2;
-  if(session.mode==='exam'){session.examAns[q.id]=ok;session.graded=ok;next();return}
+  if(session.mode==='exam'||session.mode==='exam2'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=v||'（没填）';session.graded=ok;next();return}
   session.graded=ok;grade(q,ok);render();
 }
 function showSelf(){session.shown=true;session.self=true;renderSelf()}
@@ -446,7 +458,9 @@ function renderSelf(){const q=cur();app.querySelector('.q').insertAdjacentHTML('
   `<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
    <div class="grid"><button class="btn ghost" onclick="selfGrade(false)">还不熟</button><button class="btn" onclick="selfGrade(true)">会了</button></div>`)}
 function selfGrade(ok){grade(cur(),ok);next()}
-function markGrade(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();
+function markGrade(m){const q=cur();
+ if(session.mode==='exam2'){session.examAns[q.id]=(m==='mastered');session.examPick=session.examPick||{};session.examPick[q.id]=m==='mastered'?'自评：会了':m==='fuzzy'?'自评：模糊':'自评：没记住';next();return}
+ const r=rec(session.sub,q.id);r.mark=m;save();
  grade(q,m==='mastered');if(m!=='mastered')toast(m==='fuzzy'?'已标记模糊，会优先复习':'已标记未掌握，会反复出现');next()}
 function setMark(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();toast({mastered:'已掌握 ✓',fuzzy:'标记模糊',unmastered:'标记未掌握'}[m]);render()}
 function next(){session.i++;session.sel=new Set();session.shown=false;session.graded=null;render()}
@@ -463,19 +477,19 @@ function finish(){
 function finishExam(){
   const qs=session.qs;let score=0;const wrong=[];
   qs.forEach(q=>{const ok=session.examAns[q.id];grade(q,!!ok);if(ok)score++;else wrong.push(q)});
-  const sub=session.sub;const pct=Math.round(score/qs.length*100);
+  const sub=session.sub;const emode=session.mode;const pct=Math.round(score/qs.length*100);
   const mins=session.examStart?Math.max(1,Math.round((Date.now()-session.examStart)/60000)):0;
   const verdict=pct>=90?'🏆 太稳了，这个状态上考场没问题':pct>=75?'👍 不错，再把错题过一遍更稳':pct>=60?'💪 及格了，错题重练一轮能再涨':pct>=40?'📚 还差一点，先背错题再考一次':'🌙 先去背诵版过一遍，再回来考试';
-  app.innerHTML=`<div class="card center"><div class="meta">${DATA[sub].name} · 模拟考试成绩</div><div class="big">${pct}<span style="font-size:22px"> 分</span></div>
+  app.innerHTML=`<div class="card center"><div class="meta">${DATA[sub].name} · ${emode==='exam2'?'填空解答考试':'模拟考试'}成绩</div><div class="big">${pct}<span style="font-size:22px"> 分</span></div>
   <div class="meta">答对 ${score} 题 · 答错 ${qs.length-score} 题 · 共 ${qs.length} 题${mins?' · 用时约 '+mins+' 分钟':''}</div>
   <div style="font-weight:800;margin-top:10px">${verdict}</div></div>
   ${wrong.length?`<div class="card"><b>❌ 错题详解（${wrong.length} 道）</b><div class="meta">红色是你选的，绿色是正确答案，往下翻全都能看见</div>${wrong.map(q=>{const idx=qs.indexOf(q)+1;const pick=(session.examPick||{})[q.id]||'（没答）';
-    const opts=q.options?q.options.map(o=>{const isC=q.answer.includes(o.k),isP=pick.includes(o.k);
-      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.k}.</b> ${esc(o.t)} ${isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
+    const opts=(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options)?(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options).map(o=>{const isC=q.answer.includes(o.key),isP=pick.includes(o.key);
+      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
     return `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="meta">第 ${idx} 题 · ${TYPE[q.type]}</div><div style="font-weight:800;margin:4px 0 8px">${esc(q.question)}</div>${opts}<div class="meta" style="margin-top:6px">你选的：<b style="color:#e8736a">${esc(pick)}</b>　正确答案：<b style="color:var(--green)">${esc(q.answer)}</b></div><div class="meta">💡 ${esc(tip(q))}</div></div>`}).join('')}</div>
   <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">🎉 全对，满分！</div>'}
   <div class="card"><b>✅ 答对的题（${score} 道）</b>${qs.filter(q=>session.examAns[q.id]).map(q=>`<div class="weakrow"><span>第 ${qs.indexOf(q)+1} 题 · ${esc(q.question.slice(0,34))}…</span><b style="color:var(--green)">${esc(q.answer)}</b></div>`).join('')||'<div class="meta">无</div>'}</div>
-  <button class="btn" onclick="start('${sub}','exam')">📝 再考一次</button>
+  <button class="btn" onclick="start('${sub}','${emode}')">📝 再考一次</button>
   <button class="btn ghost" onclick="subject('${sub}')">回科目页</button>
   <button class="btn ghost" onclick="home()">回首页</button>`;
   session=null;window.scrollTo(0,0);
