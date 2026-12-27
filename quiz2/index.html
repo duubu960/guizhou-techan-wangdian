@@ -356,9 +356,11 @@ function grade(q,ok){
   if(ok&&r.streak>=2)r.mark='mastered';if(!ok)r.mark='unmastered';
   achCheck();
   save();
-  if(session.mode==='sprint'){
-    if(ok&&r.streak>=2)session.passed++;
-    if(!ok){const pos=Math.min(session.qs.length,session.i+4);session.qs.splice(pos,0,q)}
+  if(session.mode==='sprint'&&ok&&r.streak>=2)session.passed++;
+  if(!ok&&session.mode!=='exam'){
+    session.requeue=session.requeue||{};
+    const n=session.requeue[q.id]||0;
+    if(n<3){session.requeue[q.id]=n+1;const pos=Math.min(session.qs.length,session.i+5);session.qs.splice(pos,0,q)}
   }
 }
 function render(){
