@@ -93,6 +93,12 @@ input[type=text]:focus{border-color:var(--gold)}
 .qcard .q{margin:12px 0 4px}
 .wbar{height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;width:110px}
 .wbar i{display:block;height:100%;background:linear-gradient(90deg,#e8736a,#e9c87e);border-radius:99px}
+.praise{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:60;text-align:center;pointer-events:none;animation:pop 1.15s ease forwards}
+.praise .big2{font-size:44px;font-weight:900;color:#7ee8b7;text-shadow:0 6px 30px rgba(75,208,141,.65)}
+.praise .sub2{font-size:17px;color:var(--gold);font-weight:800;margin-top:6px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-38%) scale(.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+.confetti{position:fixed;top:-12px;z-index:59;width:9px;height:14px;border-radius:3px;pointer-events:none;animation:fall 1.25s ease-in forwards}
+@keyframes fall{to{transform:translateY(72vh) rotate(720deg);opacity:0}}
 .eyebrow{color:var(--teal);font-size:12.5px;letter-spacing:3px;font-weight:800;margin-bottom:8px}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
@@ -198,9 +204,24 @@ function startQ(sub,mode,filter){
   render();
 }
 function cur(){return session.qs[session.i]}
+let combo=0;
+function praise(){
+  combo++;
+  const words=['真棒！','答对了！','漂亮！','稳！','就是它！','拿捏了！'];
+  const w=words[Math.floor(Math.random()*words.length)];
+  const sub=combo>=5?'🔥 连对 '+combo+' 题，状态拉满！':combo>=3?'🔥 连对 '+combo+' 题，继续冲！':combo===2?'连对 2 题，手感来了':'';
+  const el=document.createElement('div');el.className='praise';
+  el.innerHTML='<div class="big2">✅ '+w+'</div>'+(sub?'<div class="sub2">'+sub+'</div>':'');
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1200);
+  const colors=['#3fd0bc','#e9c87e','#e8736a','#7ee8b7','#8fd0f2'];
+  for(let i=0;i<26;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=(8+Math.random()*84)+'vw';c.style.background=colors[i%colors.length];
+    c.style.animationDelay=(Math.random()*0.18)+'s';c.style.transform='rotate('+(Math.random()*360)+'deg)';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1600)}
+}
 function grade(q,ok){
   const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;
-  if(ok){r.c++;r.streak++}else{r.w++;r.streak=0}
+  if(ok){r.c++;r.streak++;if(session.mode!=='exam')praise()}else{r.w++;r.streak=0;combo=0}
   save();
   if(session.mode==='sprint'){
     if(ok&&r.streak>=2)session.passed++;
@@ -256,7 +277,7 @@ function pickSingle(k){
   session.sel=new Set([k]);const q=cur(),ok=k===q.answer;
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.graded=ok;setTimeout(next,250);render();return}
   session.graded=ok;grade(q,ok);render();
-  if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},900);
+  if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1350);
 }
 function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render()}
 function submitMulti(){
