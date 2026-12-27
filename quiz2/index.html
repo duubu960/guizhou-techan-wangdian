@@ -229,6 +229,13 @@ function home(){
       <button class="btn ghost" onclick="analytics()">📈 学习数据</button>
       <button class="btn ghost" onclick="settingsPage()">⚙️ 设置</button>
     </div></div>
+  <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:19px">📝 模拟考试</b><div class="meta">按题型配比抽 50 题 · 限时 60 分钟 · 交卷出分数</div></div>
+    <div class="examnum">50<span>题</span></div></div>
+    <div class="grid" style="margin-top:14px">
+      <button class="btn gold" onclick="start('data','exam')">考数据化运营</button>
+      <button class="btn gold" onclick="start('chinese','exam')">考大学语文</button>
+    </div></div>
   ${bigCard('data',ds,'数据化运营','市场判断 · 选品 · 竞店分析','看懂数据，把店铺运营明白','单选 50 · 多选 50 · 解答 15')}
   ${bigCard('chinese',cs,'大学语文','名篇精读 · 名句默写 · 写作','读懂篇目，把名句记牢','单选 47 · 多选 19 · 判断 10 · 填空 41 · 简答论述 42 · 写作 4')}`;
   window.scrollTo(0,0);
@@ -255,7 +262,7 @@ function subject(sub){
     ${mode('📖','顺序练习','选择→判断→填空→解答',`start('${sub}','seq')`)}
     ${mode('⚡','快速背题','随机翻答案快速记',`start('${sub}','memorize')`)}
     ${mode('🧠','顺序背题','按顺序看题记答案',`start('${sub}','memseq')`)}
-    ${mode('📝','模拟考试','20 题限时30分钟出分',`start('${sub}','exam')`)}
+    ${mode('📝','模拟考试','50 题限时60分钟交卷出分',`start('${sub}','exam')`)}
     ${mode('❌','错题重练','还剩 '+st.wrong+' 道待巩固',`start('${sub}','wrong')`)}
     ${mode('⭐','收藏练习','只练你标星的题',`start('${sub}','fav')`)}
   </div>
@@ -279,7 +286,10 @@ function buildQueue(sub,mode,filter){
   if(filter)qs=qs.filter(q=>TYPE[q.type]===filter||q.chapter===filter);
   if(mode==='wrong')qs=qs.filter(q=>{const r=peek(sub,q.id);return r.w>0&&r.streak<2});
   if(mode==='fav')qs=qs.filter(q=>peek(sub,q.id).fav);
-  if(mode==='exam')qs=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type))).slice(0,20).sort(byType);
+  if(mode==='exam'){const quota={single:20,multi:15,judge:5,fill:10};let picked=[];
+    for(const t in quota)picked=picked.concat(shuffle(qs.filter(q=>q.type===t)).slice(0,quota[t]));
+    if(picked.length<50){const rest=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type)&&!picked.includes(q)));picked=picked.concat(rest.slice(0,50-picked.length))}
+    qs=picked.sort(byType)}
   else if(mode==='sprint'){
     const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return (r.w>0&&r.streak<2)||r.fav||r.mark==='unmastered'||r.mark==='fuzzy'}));
     const fresh=shuffle(qs.filter(q=>!peek(sub,q.id).a));
@@ -318,7 +328,7 @@ function startFilter(sub,f){startQ(sub,'filter',f)}
 function startQ(sub,mode,filter){
   const qs=buildQueue(sub,mode,filter);
   if(!qs.length){alert(mode==='wrong'?'还没有错题，先刷几道吧':mode==='fav'?'还没有收藏的题':'这里暂时没题');return}
-  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,deadline:mode==='exam'?Date.now()+30*60*1000:null};
+  session={sub,mode,filter,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,deadline:mode==='exam'?Date.now()+60*60*1000:null,examStart:mode==='exam'?Date.now():null};
   render();
 }
 function cur(){return session.qs[session.i]}
@@ -386,7 +396,7 @@ function render(){
       <div class="ans ${session.graded?'ok':'no'}">${session.graded?'✅ 答对了':'❌ 答错了'}\n${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>`;
   }
   const pct=Math.round(session.i/session.qs.length*100);
-  const examHtml=session.deadline?`<div class="focusbar"><span>📝 模拟考试</span><span id="etimer">30:00</span><span>已答 ${Object.keys(session.examAns).length}/${session.qs.length}</span></div>`:'';
+  const examHtml=session.deadline?`<div class="focusbar"><span>📝 模拟考试</span><span id="etimer">60:00</span><span>已答 ${Object.keys(session.examAns).length}/${session.qs.length}</span><button class="back" onclick="if(confirm('确定交卷出分？没答的算错。'))finishExam()">交卷</button></div>`:'';
   const focusHtml=session.focus?`<div class="focusbar"><span>🧘 专注中</span><span id="ftimer">00:00</span><span>连对 ${combo}</span></div>`:'';
   app.innerHTML=examHtml+focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
     <button class="back" onclick="toggleFav()">${r.fav?'⭐':'☆'} 收藏</button></div>
@@ -451,12 +461,17 @@ function finish(){
 function finishExam(){
   const qs=session.qs;let score=0;const wrong=[];
   qs.forEach(q=>{const ok=session.examAns[q.id];grade(q,!!ok);if(ok)score++;else wrong.push(q)});
-  const sub=session.sub;
-  app.innerHTML=`<div class="card center"><div class="meta">模拟考试成绩</div><div class="big">${Math.round(score/qs.length*100)}<span style="font-size:22px"> 分</span></div>
-  <div class="meta">答对 ${score} / ${qs.length} 题</div></div>
-  ${wrong.length?`<div class="card"><b>错题清单（${wrong.length}）</b>${wrong.map(q=>`<div class="weakrow"><span>${esc(q.question.slice(0,42))}…</span></div>`).join('')}</div>
-  <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">全对，稳了！</div>'}
-  <button class="btn ghost" onclick="subject('${sub}')">回科目页</button>`;
+  const sub=session.sub;const pct=Math.round(score/qs.length*100);
+  const mins=session.examStart?Math.max(1,Math.round((Date.now()-session.examStart)/60000)):0;
+  const verdict=pct>=90?'🏆 太稳了，这个状态上考场没问题':pct>=75?'👍 不错，再把错题过一遍更稳':pct>=60?'💪 及格了，错题重练一轮能再涨':pct>=40?'📚 还差一点，先背错题再考一次':'🌙 先去背诵版过一遍，再回来考试';
+  app.innerHTML=`<div class="card center"><div class="meta">${DATA[sub].name} · 模拟考试成绩</div><div class="big">${pct}<span style="font-size:22px"> 分</span></div>
+  <div class="meta">答对 ${score} 题 · 答错 ${qs.length-score} 题 · 共 ${qs.length} 题${mins?' · 用时约 '+mins+' 分钟':''}</div>
+  <div style="font-weight:800;margin-top:10px">${verdict}</div></div>
+  ${wrong.length?`<div class="card"><b>错题清单（${wrong.length} 道，带正确答案）</b>${wrong.map((q,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>${i+1}. ${esc(q.question)}</b></div><div class="meta" style="color:var(--green);font-weight:700;white-space:pre-wrap">${esc(answerText(q))}</div><div class="meta">💡 ${esc(tip(q))}</div></div>`).join('')}</div>
+  <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">🎉 全对，满分！</div>'}
+  <button class="btn" onclick="start('${sub}','exam')">📝 再考一次</button>
+  <button class="btn ghost" onclick="subject('${sub}')">回科目页</button>
+  <button class="btn ghost" onclick="home()">回首页</button>`;
   session=null;window.scrollTo(0,0);
 }
 function checkin(){const k=todayKey();if(S._p.checkins.includes(k)){toast('今天已经签到啦');return}
