@@ -10,7 +10,7 @@ background:
  radial-gradient(820px 520px at -15% 25%,rgba(233,200,126,.16),transparent 55%),
  radial-gradient(700px 500px at 110% 70%,rgba(150,90,200,.18),transparent 60%),
  linear-gradient(180deg,#101b31,#0b1220 55%,#0a0f1c)}
-.wrap{max-width:640px;margin:0 auto;padding:22px 16px 190px;animation:fade .45s ease}
+.wrap{max-width:640px;margin:0 auto;padding:22px 16px 260px;animation:fade .45s ease}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 h1{font-size:36px;margin:10px 0 6px;letter-spacing:2px;font-weight:900}
 .sub{color:var(--mut);font-size:14px;margin-bottom:18px;line-height:1.7}
@@ -230,14 +230,14 @@ function home(){
       <button class="btn ghost" onclick="settingsPage()">⚙️ 设置</button>
     </div></div>
   <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:19px">📝 模拟考试</b><div class="meta">只考单选·多选·判断 50 题 · 限时 60 分钟 · 交卷出分数</div></div>
+    <div><b style="font-size:19px">📝 模拟考试</b><div class="meta">单选·多选·判断 · 60分钟 · 交卷出分</div></div>
     <div class="examnum">50<span>题</span></div></div>
     <div class="grid" style="margin-top:14px">
       <button class="btn gold" onclick="start('data','exam')">考数据化运营</button>
       <button class="btn gold" onclick="start('chinese','exam')">考大学语文</button>
     </div></div>
   <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:19px">✍️ 填空解答考试</b><div class="meta">只考填空题·解答题 30 题 · 限时 60 分钟 · 交卷出分数</div></div>
+    <div><b style="font-size:19px">✍️ 填空解答考试</b><div class="meta">填空·解答 · 60分钟 · 交卷出分</div></div>
     <div class="examnum">30<span>题</span></div></div>
     <div class="grid" style="margin-top:14px">
       <button class="btn gold" onclick="start('data','exam2')">考数据化运营</button>
@@ -414,16 +414,16 @@ function render(keepScroll){
       <div class="ans ${session.graded?'ok':'no'}">${session.graded?'✅ 答对了':'❌ 答错了'}\n${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>`;
   }
   const pct=Math.round(session.i/session.qs.length*100);
-  const examHtml=session.deadline?`<div class="focusbar"><span>📝 模拟考试</span><span id="etimer">60:00</span><span>已答 ${Object.keys(session.examAns).length}/${session.qs.length}</span><button class="back" onclick="if(confirm('确定交卷出分？没答的算错。'))finishExam()">交卷</button></div>`:'';
+  const examHtml=session.deadline?`<div class="focusbar"><span>${session.mode==='exam2'?'✍️ 填空解答考试':'📝 模拟考试'}</span><span id="etimer">60:00</span><span>已答 ${Object.keys(session.examAns).length}/${session.qs.length}</span><button class="back" onclick="askSubmit()">交卷</button></div>`:'';
   const focusHtml=session.focus?`<div class="focusbar"><span>🧘 专注中</span><span id="ftimer">00:00</span><span>连对 ${combo}</span></div>`:'';
-  app.innerHTML=examHtml+focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
+  app.innerHTML=examHtml+focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${Math.min(session.i+1,session.total0||session.qs.length)} / ${session.total0||session.qs.length}${session.i>=(session.total0||0)?' · 错题重现':''}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
     <button class="back" onclick="toggleFav()">${r.fav?'⭐':'☆'} 收藏</button></div>
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="qcard"><span class="tag">${TYPE[q.type]}</span>${q.chapter?`<span class="tag">${esc(q.chapter)}</span>`:''}<span class="tag">第${q.no}题</span>
   <div class="q">${esc(q.question)}</div></div>${body}${feedback}
   <div class="foot"><div class="in">
     <button class="btn ghost" style="flex:1" onclick="prev()">上一题</button>
-    ${(session.mode==='exam'||session.mode==='exam2')&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
+    ${(session.mode==='exam'||session.mode==='exam2')&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="askSubmit()">交卷</button>`
       :`<button class="btn" style="flex:2" onclick="next()">下一题 ›</button>`}
   </div></div>`;
   if(session.deadline){clearInterval(focusTimer);focusTimer=setInterval(()=>{const el=document.getElementById('etimer');
@@ -443,7 +443,7 @@ function pickSingle(k){
   session.sel=new Set([k]);session.lastPick=k;const q=cur(),ok=k===q.answer;
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=k;session.graded=ok;setTimeout(next,250);render();return}
   session.graded=ok;grade(q,ok);render();
-  if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1900);
+  if(ok){session.autoNext=true;setTimeout(()=>{if(session&&session.graded===true){session.autoNext=false;next()}},1900)}
 }
 function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render(true)}
 function submitMulti(){
@@ -467,7 +467,7 @@ function markGrade(m){const q=cur();
  const r=rec(session.sub,q.id);r.mark=m;save();session.lastPick=m==='mastered'?'自评：记住了':m==='fuzzy'?'自评：模糊':'自评：没记住';
  grade(q,m==='mastered');if(m!=='mastered')toast(m==='fuzzy'?'已标记模糊，会优先复习':'已标记未掌握，会反复出现');next()}
 function setMark(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();toast({mastered:'已掌握 ✓',fuzzy:'标记模糊',unmastered:'标记未掌握'}[m]);render()}
-function next(){session.i++;session.sel=new Set();session.shown=false;session.graded=null;render()}
+function next(){if(session.autoNext)return;session.i++;session.sel=new Set();session.shown=false;session.graded=null;render()}
 function prev(){if(session.i>0){session.i--;session.sel=new Set();session.shown=false;session.graded=null;render()}}
 function finish(){
   const sub=session.sub,st=stats(sub);
@@ -480,7 +480,7 @@ function finish(){
   ${wrongs.length?`<div class="card" id="wronglist"><b>❌ 本轮错题详解（${wrongs.length} 道）</b><div class="meta">红色是你选的，绿色是正确答案</div>${wrongs.map(({q,pick},i)=>{
     const opts=(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options);
     const optsHtml=opts?opts.map(o=>{const isC=q.answer.includes(o.key),isP=pick&&pick.includes(o.key);
-      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
+      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC&&isP?'✅ 你选对的':isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
     return `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="meta">错题 ${i+1} · ${TYPE[q.type]}${q.chapter?' · '+esc(q.chapter):''}</div><div style="font-weight:800;margin:4px 0 8px">${esc(q.question)}</div>${optsHtml}<div class="meta" style="color:var(--green);white-space:pre-wrap">${esc(answerText(q))}</div><div class="meta">💡 ${esc(tip(q))}</div></div>`}).join('')}</div>
   <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">🎉 本轮没有错题，太稳了！</div>'}
   <button class="btn gold" onclick="start('${sub}','sprint')">🔥 再来一轮冲刺</button>
@@ -488,9 +488,13 @@ function finish(){
   <button class="btn ghost" onclick="home()">换科目</button>`;
   session=null;window.scrollTo(0,0);
 }
+function askSubmit(){const left=session.qs.length-Object.keys(session.examAns).length;
+  const el=document.createElement('div');el.id='cfm';el.style.cssText='position:fixed;inset:0;background:rgba(20,24,40,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:24px';
+  el.innerHTML=`<div class="card center" style="max-width:340px;width:100%"><h2>确定交卷？</h2><div class="meta">${left>0?'还有 '+left+' 题没答，没答的算错（不会进错题本）。':'全部答完了。'}交卷后出分数和全部错题。</div><div class="grid" style="margin-top:14px"><button class="btn ghost" onclick="document.getElementById('cfm').remove()">再检查一下</button><button class="btn gold" onclick="document.getElementById('cfm').remove();finishExam()">交卷出分</button></div></div>`;
+  document.body.appendChild(el)}
 function finishExam(){
   const qs=session.qs;let score=0;const wrong=[];
-  qs.forEach(q=>{const ok=session.examAns[q.id];grade(q,!!ok);if(ok)score++;else wrong.push(q)});
+  qs.forEach(q=>{const ok=session.examAns[q.id];if(q.id in session.examAns)grade(q,!!ok);if(ok)score++;else wrong.push(q)});
   const sub=session.sub;const emode=session.mode;const pct=Math.round(score/qs.length*100);
   const mins=session.examStart?Math.max(1,Math.round((Date.now()-session.examStart)/60000)):0;
   const verdict=pct>=90?'🏆 太稳了，这个状态上考场没问题':pct>=75?'👍 不错，再把错题过一遍更稳':pct>=60?'💪 及格了，错题重练一轮能再涨':pct>=40?'📚 还差一点，先背错题再考一次':'🌙 先去背诵版过一遍，再回来考试';
@@ -499,8 +503,8 @@ function finishExam(){
   <div style="font-weight:800;margin-top:10px">${verdict}</div>${wrong.length?`<button class="btn gold" style="margin-top:12px" onclick="document.getElementById('wronglist').scrollIntoView({behavior:'smooth'})">❌ 查看全部 ${wrong.length} 道错题</button>`:``}</div>
   ${wrong.length?`<div class="card" id="wronglist"><b>❌ 错题详解（${wrong.length} 道）</b><div class="meta">红色是你选的，绿色是正确答案，往下翻全都能看见</div>${wrong.map(q=>{const idx=qs.indexOf(q)+1;const pick=(session.examPick||{})[q.id]||'（没答）';
     const opts=(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options)?(q.type==='judge'?[{key:'√',text:'对'},{key:'×',text:'错'}]:q.options).map(o=>{const isC=q.answer.includes(o.key),isP=pick.includes(o.key);
-      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
-    return `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="meta">第 ${idx} 题 · ${TYPE[q.type]}</div><div style="font-weight:800;margin:4px 0 8px">${esc(q.question)}</div>${opts}<div class="meta" style="margin-top:6px">你选的：<b style="color:#e8736a">${esc(pick)}</b>　正确答案：<b style="color:var(--green)">${esc(q.answer||'见下')}</b></div><div class="meta" style="color:var(--green);white-space:pre-wrap">${esc(answerText(q))}</div><div class="meta">💡 ${esc(tip(q))}</div></div>`}).join('')}</div>
+      return `<div style="padding:7px 10px;margin:5px 0;border-radius:10px;${isC?'background:rgba(46,184,114,.16);border:1.5px solid var(--green)':isP?'background:rgba(232,115,106,.15);border:1.5px solid #e8736a':'border:1px solid var(--line)'}"><b>${o.key}.</b> ${esc(o.text)} ${isC&&isP?'✅ 你选对的':isC?'✅ 正确答案':isP?'❌ 你选的':''}</div>`}).join(''):'';
+    return `<div style="padding:14px 0;border-bottom:1px solid var(--line)"><div class="meta">第 ${idx} 题 · ${TYPE[q.type]}</div><div style="font-weight:800;margin:4px 0 8px">${esc(q.question)}</div>${opts}<div class="meta" style="margin-top:6px">你选的：<b style="color:#e8736a">${esc(pick)}</b>　正确答案：<b style="color:var(--green)">${esc(q.answer||'见下')}</b></div><div class="meta" style="color:var(--green);white-space:pre-wrap">${esc(answerText(q))}</div>${['single','multi','judge'].includes(q.type)?`<div class="meta">💡 ${esc(tip(q))}</div>`:''}</div>`}).join('')}</div>
   <button class="btn gold" onclick="start('${sub}','wrong')">❌ 一键重练错题</button>`:'<div class="card center">🎉 全对，满分！</div>'}
   <div class="card"><b>✅ 答对的题（${score} 道）</b>${qs.filter(q=>session.examAns[q.id]).map(q=>`<div class="weakrow"><span>第 ${qs.indexOf(q)+1} 题 · ${esc(q.question.slice(0,34))}…</span><b style="color:var(--green)">${esc(q.answer)}</b></div>`).join('')||'<div class="meta">无</div>'}</div>
   <button class="btn" onclick="start('${sub}','${emode}')">📝 再考一次</button>
