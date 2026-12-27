@@ -437,7 +437,7 @@ function render(keepScroll){
     el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000)}
   if(keepScroll)window.scrollTo(0,_sy);else window.scrollTo(0,0);
 }
-function toggleFav(){const q=cur(),r=rec(session.sub,q.id);r.fav=r.fav?0:1;save();render()}
+function toggleFav(){const q=cur(),r=rec(session.sub,q.id);r.fav=r.fav?0:1;save();render(true)}
 function pickSingle(k){
   if(session.graded!==null)return;
   session.sel=new Set([k]);session.lastPick=k;const q=cur(),ok=k===q.answer;
@@ -461,10 +461,10 @@ function showSelf(){session.shown=true;session.self=true;renderSelf()}
 function renderSelf(){const q=cur();app.querySelector('.q').insertAdjacentHTML('afterend',
   `<div class="ans ok">${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>
    <div class="grid"><button class="btn ghost" onclick="selfGrade(false)">还不熟</button><button class="btn" onclick="selfGrade(true)">会了</button></div>`)}
-function selfGrade(ok){grade(cur(),ok);next()}
+function selfGrade(ok){session.lastPick=ok?'自评：会了':'自评：还不熟';grade(cur(),ok);next()}
 function markGrade(m){const q=cur();
  if(session.mode==='exam2'){session.examAns[q.id]=(m==='mastered');session.examPick=session.examPick||{};session.examPick[q.id]=m==='mastered'?'自评：会了':m==='fuzzy'?'自评：模糊':'自评：没记住';next();return}
- const r=rec(session.sub,q.id);r.mark=m;save();
+ const r=rec(session.sub,q.id);r.mark=m;save();session.lastPick=m==='mastered'?'自评：记住了':m==='fuzzy'?'自评：模糊':'自评：没记住';
  grade(q,m==='mastered');if(m!=='mastered')toast(m==='fuzzy'?'已标记模糊，会优先复习':'已标记未掌握，会反复出现');next()}
 function setMark(m){const q=cur(),r=rec(session.sub,q.id);r.mark=m;save();toast({mastered:'已掌握 ✓',fuzzy:'标记模糊',unmastered:'标记未掌握'}[m]);render()}
 function next(){session.i++;session.sel=new Set();session.shown=false;session.graded=null;render()}
