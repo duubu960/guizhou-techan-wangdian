@@ -4,7 +4,7 @@
 <title>期末答题复习</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0e1626;--card:#182540;--card2:#1e2f4f;--ink:#f3ead8;--mut:#9fb0c9;--gold:#e8c476;--teal:#37c8b4;--red:#e0655a;--green:#43c98a;--line:rgba(255,255,255,.09)}
+:root{--bg:#0e1626;--card:#182档540;--card:#182540;--card2:#1e2f4f;--ink:#f3ead8;--mut:#9fb0c9;--gold:#e8c476;--teal:#37c8b4;--red:#e0655a;--green:#43c98a;--line:rgba(255,255,255,.09)}
 body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 80% -10%,#27406b 0,transparent 60%),radial-gradient(700px 420px at -10% 30%,#3a2b4d 0,transparent 55%),var(--bg);color:var(--ink);min-height:100vh}
 .wrap{max-width:640px;margin:0 auto;padding:20px 16px 110px}
 h1{font-size:34px;margin:14px 0 4px;letter-spacing:1px}
@@ -52,6 +52,8 @@ function peek(sub,id){return (S[sub]||{})[id]||{a:0,c:0,w:0,streak:0,fav:0,last:
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const TYPE={single:'单选题',multi:'多选题',fill:'填空题',judge:'判断题',essay:'简答/论述',writing:'写作题'};
+const RANK={single:0,multi:1,judge:2,fill:3,essay:4,writing:5};
+const byType=(a,b)=>RANK[a.type]-RANK[b.type]||a.no-b.no;
 function stats(sub){const qs=DATA[sub].qs;let done=0,right=0,wrong=0;qs.forEach(q=>{const r=peek(sub,q.id);if(r.a){done++;if(r.last)right++;if(r.w>0&&r.streak<2)wrong++}});return{total:qs.length,done,right,wrong,pct:qs.length?Math.round(done/qs.length*100):0,acc:done?Math.round(right/done*100):null}}
 function tip(q){
   if(q.type==='single'||q.type==='multi'){const t=q.options.filter(o=>q.answer.includes(o.key)).map(o=>o.text).join('；');return '记：'+t}
@@ -105,14 +107,15 @@ function buildQueue(sub,mode,filter){
   if(filter)qs=qs.filter(q=>TYPE[q.type]===filter||q.chapter===filter);
   if(mode==='wrong')qs=qs.filter(q=>{const r=peek(sub,q.id);return r.w>0&&r.streak<2});
   if(mode==='fav')qs=qs.filter(q=>peek(sub,q.id).fav);
-  if(mode==='exam')qs=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type))).slice(0,20);
+  if(mode==='exam')qs=shuffle(qs.filter(q=>['single','multi','fill','judge'].includes(q.type))).slice(0,20).sort(byType);
   else if(mode==='sprint'){
     const wrong=shuffle(qs.filter(q=>{const r=peek(sub,q.id);return r.w>0&&r.streak<2}));
     const fresh=shuffle(qs.filter(q=>!peek(sub,q.id).a));
     const rest=shuffle(qs.filter(q=>peek(sub,q.id).a&&!(peek(sub,q.id).w>0&&peek(sub,q.id).streak<2)));
-    qs=[...wrong,...fresh,...rest].slice(0,20);
+    qs=[...wrong.sort(byType),...fresh.sort(byType),...rest.sort(byType)].slice(0,20);
   }
-  else if(mode!=='seq')qs=shuffle(qs);
+  else if(mode==='seq'||mode==='filter')qs=[...qs].sort(byType);
+  else qs=shuffle(qs);
   return qs;
 }
 function start(sub,mode){startQ(sub,mode,null)}
