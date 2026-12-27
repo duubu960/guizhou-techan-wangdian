@@ -126,6 +126,30 @@ body.font-sm .q{font-size:18px} body.font-sm .opt{font-size:14.5px}
 .bars .bar2{border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#7fc4ea,#b7a6e8);min-height:4px;margin:0 auto;width:78%}
 .bars .lb{font-size:11px;color:var(--mut);margin-top:6px}
 .focusbar{display:flex;justify-content:space-between;align-items:center;background:rgba(120,170,220,.14);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px;font-weight:800}
+
+/* V3 premium visual */
+body{font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+.bigt{font-family:"Songti SC","STSong","SimSun",serif;font-weight:900;letter-spacing:2px}
+body.light{background:
+ radial-gradient(900px 520px at 88% -8%,rgba(147,197,253,.65),transparent 62%),
+ radial-gradient(760px 500px at -12% 22%,rgba(216,180,254,.5),transparent 58%),
+ radial-gradient(680px 460px at 108% 68%,rgba(254,215,170,.45),transparent 60%),
+ linear-gradient(180deg,#fffaf0,#f6f8fe 52%,#eef4fb)}
+body.light .card,body.light .opt,body.light .mode,body.light .qcard{border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 42px rgba(126,148,199,.2),inset 0 1px 0 #fff}
+body.light .statstrip{background:rgba(255,255,255,.82);box-shadow:0 16px 38px rgba(126,148,199,.18)}
+.examcard{background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(238,242,255,.85))!important}
+body:not(.light) .examcard{background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.04))!important}
+.examnum{font-size:36px;font-weight:900;color:var(--teal);line-height:1}
+.examnum span{font-size:14px;color:var(--mut);margin-left:3px}
+.sprint{background:linear-gradient(155deg,#f0836b,#d9534a 70%);box-shadow:0 20px 40px rgba(217,83,74,.34),inset 0 1px 0 rgba(255,255,255,.45)}
+.bigcard{box-shadow:0 24px 50px rgba(70,90,140,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+.bigcard.data{background:linear-gradient(150deg,#16456e,#1f6f8b 62%,#35a0a5)}
+.bigcard.chinese{background:linear-gradient(150deg,#3a2a4a,#6d3550 62%,#9a4a52)}
+.opt{border-radius:20px}
+.opt .k{border-radius:50%}
+.btn{border-radius:99px}
+.mode{border-radius:22px}
+.pill{backdrop-filter:blur(8px)}
 .eyebrow{color:var(--teal);font-size:12.5px;letter-spacing:3px;font-weight:800;margin-bottom:8px}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
@@ -192,9 +216,9 @@ function home(){
   <div><div class="n">${wrong}</div><div class="l">错题待重练</div></div></div>
   <div class="sprints">${sprintCard('data',ds,'数据化运营')}${sprintCard('chinese',cs,'大学语文')}</div>
   <div class="meta">考前冲刺一轮 20 题：错题和没答过的先来，同类里选择题先、解答题最后，答错隔几题再出现，连对 2 次才算过关。</div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:18px">Lv.${level()} · ${S._p.points} 积分</b><div class="meta">经验 ${S._p.exp} · 已签到 ${S._p.checkins.length} 天 · 成就 ${Object.keys(S._p.ach).length} 个</div></div>
-    <button class="btn gold" style="width:auto;padding:12px 18px;margin:0" onclick="checkin()">${S._p.checkins.includes(todayKey())?'已签到 ✓':'每日签到 +20'}</button></div>
+  <div class="card examcard"><div style="display:flex;justify-content:space-between;align-items:center">
+    <div><b style="font-size:19px">🌙 考前之夜</b><div class="meta">明天考试 · 今晚只刷错题、收藏和未掌握，别贪新题</div></div>
+    <div class="examnum">278<span>题</span></div></div>
     <div class="grid" style="margin-top:14px">
       <button class="btn" onclick="startPlan('data')">📅 数据化今日计划</button>
       <button class="btn" onclick="startPlan('chinese')">📅 语文今日计划</button>
