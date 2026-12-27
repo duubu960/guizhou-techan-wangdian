@@ -277,7 +277,7 @@ function pickSingle(k){
   session.sel=new Set([k]);const q=cur(),ok=k===q.answer;
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.graded=ok;setTimeout(next,250);render();return}
   session.graded=ok;grade(q,ok);render();
-  if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1350);
+  if(ok)setTimeout(()=>{if(session&&session.graded===true)next()},1900);
 }
 function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render()}
 function submitMulti(){
