@@ -6,12 +6,23 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#0e1626;--card:#182档540;--card:#182540;--card2:#1e2f4f;--ink:#f3ead8;--mut:#9fb0c9;--gold:#e8c476;--teal:#37c8b4;--red:#e0655a;--green:#43c98a;--line:rgba(255,255,255,.09)}
 body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 80% -10%,#27406b 0,transparent 60%),radial-gradient(700px 420px at -10% 30%,#3a2b4d 0,transparent 55%),var(--bg);color:var(--ink);min-height:100vh}
-.wrap{max-width:640px;margin:0 auto;padding:20px 16px 110px}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 190px}
 h1{font-size:34px;margin:14px 0 4px;letter-spacing:1px}
 .sub{color:var(--mut);font-size:14px;margin-bottom:20px}
 .card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 14px 34px rgba(0,0,0,.35)}
 .subj{cursor:pointer;transition:transform .15s}.subj:active{transform:scale(.985)}
-.subj h2{margin:0 0 6px;font-size:24px}.meta{color:var(--mut);font-size:13px;line-height:1.7}
+.subj h2{margin:0 0 6px;font-size:26px}
+.subj{position:relative;overflow:hidden}
+.subj:before{content:"";position:absolute;inset:0;background:radial-gradient(420px 180px at 90% -20%,rgba(55,200,180,.35),transparent 60%)}
+.subj.chinese:before{background:radial-gradient(420px 180px at 90% -20%,rgba(224,101,90,.32),transparent 60%)}
+.subj>*{position:relative}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:12px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid var(--line);color:var(--mut)}
+.hero{background:linear-gradient(150deg,#24365c,#16233d 60%,#2b2140);border:1px solid var(--line);border-radius:24px;padding:22px;margin:6px 0 16px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.hero h1{margin:0 0 6px}
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.step{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;line-height:1.6;color:var(--mut)}
+.step b{color:var(--gold);display:block;font-size:15px;margin-bottom:2px}.meta{color:var(--mut);font-size:13px;line-height:1.7}
 .bar{height:8px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:12px 0 6px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:99px;transition:width .4s}
 .btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:700;background:linear-gradient(90deg,#2ea89a,#37c8b4);color:#06231f;cursor:pointer;margin:10px 0}
@@ -33,7 +44,7 @@ h1{font-size:34px;margin:14px 0 4px;letter-spacing:1px}
 .ans.no{background:rgba(224,101,90,.13);border:1px solid rgba(224,101,90,.45)}
 .tip{background:rgba(232,196,118,.12);border:1px dashed rgba(232,196,118,.5);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;margin:12px 0}
 input[type=text]{width:100%;padding:16px;font-size:17px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);outline:none}
-.foot{position:fixed;left:0;right:0;bottom:0;background:rgba(14,22,38,.88);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.foot{position:fixed;left:12px;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));background:rgba(20,32,54,.92);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:10px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
 .foot .in{max-width:640px;margin:0 auto;display:flex;gap:10px}.foot .btn{margin:0}
 .top{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:13px}
 .back{color:var(--gold);background:none;border:0;font-size:15px;cursor:pointer;padding:6px 0}
@@ -67,11 +78,16 @@ function answerText(q){
   return '参考答案：\n'+(q.points||[]).join('\n');
 }
 function home(){
-  app.innerHTML=`<h1>期末答题复习</h1><div class="sub">点科目进去就刷 · 进度保存在这台手机上</div>`+
-  Object.keys(DATA).map(sub=>{const d=DATA[sub],st=stats(sub);return `<div class="card subj" onclick="subject('${sub}')">
+  const all=Object.keys(DATA).map(k=>stats(k));
+  const tot=all.reduce((a,x)=>a+x.total,0),done=all.reduce((a,x)=>a+x.done,0),wrong=all.reduce((a,x)=>a+x.wrong,0);
+  app.innerHTML=`<div class="hero"><h1>期末答题复习</h1><div class="sub" style="margin:0">两科共 ${tot} 题 · 已答 ${done} · 错题 ${wrong} · 进度保存在这台手机上</div>
+  <div class="bar"><i style="width:${tot?Math.round(done/tot*100):0}%"></i></div>
+  <div class="steps"><div class="step"><b>1 选科目</b>点下面任意一科</div><div class="step"><b>2 考前冲刺</b>错题没答优先</div><div class="step"><b>3 连对两次</b>才算真正过关</div></div></div>`+
+  Object.keys(DATA).map(sub=>{const d=DATA[sub],st=stats(sub);return `<div class="card subj ${sub}" onclick="subject('${sub}')">
     <h2>${d.icon} ${d.name}</h2><div class="meta">共 ${st.total} 题 · 已答 ${st.done} · 错题 ${st.wrong}${st.acc!==null?' · 正确率 '+st.acc+'%':''}</div>
-    <div class="bar"><i style="width:${st.pct}%"></i></div><div class="meta">进度 ${st.pct}%</div></div>`}).join('')+
-  `<div class="card"><b>今晚怎么刷最快</b><div class="meta" style="margin-top:8px">先点科目 →「考前冲刺」，它会自动先推错题和没答过的；答错的隔几道再出现，连对两次才算过关。</div></div>`;
+    <div class="bar"><i style="width:${st.pct}%"></i></div><div class="meta">进度 ${st.pct}% · 点这里开始刷 ›</div>
+    <div class="chips"><span class="chip">🔥 考前冲刺</span><span class="chip">⚡ 快速背题</span><span class="chip">📝 模拟考试</span><span class="chip">❌ 错题重练</span></div></div>`}).join('')+
+  `<div class="card"><b>📌 刷题顺序</b><div class="meta" style="margin-top:8px">先选择题 → 判断题 → 填空题 → 解答题放最后。答错会显示一句话速记，隔几道再考你一次。</div></div>`;
   window.scrollTo(0,0);
 }
 function weakList(sub){
