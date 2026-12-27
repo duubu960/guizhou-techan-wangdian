@@ -381,7 +381,7 @@ function grade(q,ok){
 function render(keepScroll){
   const _sy=window.scrollY;
   const q=cur(),sub=session.sub;
-  if(!q)return finish();
+  if(!q)return (session.mode==='exam'||session.mode==='exam2')?finishExam():finish();
   const r=peek(sub,q.id);
   let body='';
   if(session.mode==='memorize'||session.mode==='memseq'){
