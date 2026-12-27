@@ -99,33 +99,6 @@ input[type=text]:focus{border-color:var(--gold)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-38%) scale(.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
 .confetti{position:fixed;top:-12px;z-index:59;width:9px;height:14px;border-radius:3px;pointer-events:none;animation:fall 1.25s ease-in forwards}
 @keyframes fall{to{transform:translateY(72vh) rotate(720deg);opacity:0}}
-
-/* V2 healing light theme */
-body.light{--ink:#33415c;--mut:#7c8aa5;--gold:#c79a3b;--teal:#2ea89a;--line:rgba(90,110,160,.16);
-background:radial-gradient(1000px 560px at 85% -10%,rgba(150,200,245,.5),transparent 60%),radial-gradient(820px 520px at -15% 25%,rgba(205,190,245,.45),transparent 55%),linear-gradient(180deg,#fdf8ee,#f4f7fd 55%,#eef3fb)}
-body.light .card,body.light .opt,body.light .mode,body.light .qcard{background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.75));box-shadow:0 14px 34px rgba(120,140,190,.18)}
-body.light .statstrip{background:rgba(255,255,255,.8)}
-body.light .btn.ghost{background:rgba(255,255,255,.75)}
-body.light .chip{background:rgba(255,255,255,.35);color:#fff}
-body.light .foot{background:rgba(255,255,255,.92)}
-body.light .step{background:rgba(255,255,255,.75)}
-body.light .hero{background:linear-gradient(155deg,rgba(170,215,250,.55),rgba(255,255,255,.7) 50%,rgba(220,205,250,.5))}
-body.light input[type=text]{background:#fff}
-body.noanim *{animation:none!important;transition:none!important}
-body.font-lg{font-size:18px} body.font-lg .q{font-size:24px} body.font-lg .opt{font-size:19px}
-body.font-sm .q{font-size:18px} body.font-sm .opt{font-size:14.5px}
-.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:70;background:rgba(30,42,68,.94);color:#fff;padding:13px 20px;border-radius:99px;font-size:15px;font-weight:700;box-shadow:0 14px 34px rgba(0,0,0,.35);animation:pop2 .35s ease;white-space:nowrap}
-@keyframes pop2{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-.setrow{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--line);font-size:16px}
-.setrow:last-child{border:0}
-.switch{width:54px;height:30px;border-radius:99px;border:0;background:rgba(140,155,185,.4);position:relative;cursor:pointer;flex:0 0 54px}
-.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.switch.on{background:var(--teal)} .switch.on i{left:27px}
-.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:16px 0 6px}
-.bars .col{flex:1;text-align:center}
-.bars .bar2{border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#7fc4ea,#b7a6e8);min-height:4px;margin:0 auto;width:78%}
-.bars .lb{font-size:11px;color:var(--mut);margin-top:6px}
-.focusbar{display:flex;justify-content:space-between;align-items:center;background:rgba(120,170,220,.14);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px;font-weight:800}
 .eyebrow{color:var(--teal);font-size:12.5px;letter-spacing:3px;font-weight:800;margin-bottom:8px}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
@@ -135,28 +108,6 @@ let S=JSON.parse(localStorage.getItem('quiz-v1')||'{}');
 function save(){localStorage.setItem('quiz-v1',JSON.stringify(S))}
 function rec(sub,id){S[sub]=S[sub]||{};S[sub][id]=S[sub][id]||{a:0,c:0,w:0,streak:0,fav:0,last:null};return S[sub][id]}
 function peek(sub,id){return (S[sub]||{})[id]||{a:0,c:0,w:0,streak:0,fav:0,last:null}}
-
-S._set=S._set||{sound:1,vibe:1,anim:1,theme:'light',font:'md'};
-S._p=S._p||{points:0,exp:0,checkins:[],daily:{},ach:{}};
-function applySet(){document.body.classList.toggle('light',S._set.theme==='light');
- document.body.classList.toggle('noanim',!S._set.anim);
- document.body.classList.toggle('font-lg',S._set.font==='lg');
- document.body.classList.toggle('font-sm',S._set.font==='sm');}
-let AC=null;
-function beep(freqs,dur=0.12){if(!S._set.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
- freqs.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
- const t=AC.currentTime+i*0.09;g.gain.setValueAtTime(0.14,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
- o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur)})}catch(e){}}
-function buzz(pat){if(S._set.vibe&&navigator.vibrate)try{navigator.vibrate(pat)}catch(e){}}
-function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;
- document.body.appendChild(el);setTimeout(()=>el.remove(),2400)}
-function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function level(){return Math.floor(Math.sqrt(S._p.exp/100))+1}
-function achCheck(){
- const total=Object.keys(DATA).reduce((a,k)=>a+stats(k).done,0);
- const defs=[['a50',total>=50,'🏅 已答满 50 题'],['a100',total>=100,'🏅 已答满 100 题'],['a278',total>=278,'👑 两科全部刷完'],['c5',combo>=5,'🔥 连对 5 题'],['c10',combo>=10,'🔥 连对 10 题'],['p500',S._p.points>=500,'💎 积分达到 500']];
- defs.forEach(([k,ok,name])=>{if(ok&&!S._p.ach[k]){S._p.ach[k]=1;toast('成就解锁 '+name);beep([784,988,1175],0.16)}});
-}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const TYPE={single:'单选题',multi:'多选题',fill:'填空题',judge:'判断题',essay:'简答/论述',writing:'写作题'};
@@ -192,15 +143,6 @@ function home(){
   <div><div class="n">${wrong}</div><div class="l">错题待重练</div></div></div>
   <div class="sprints">${sprintCard('data',ds,'数据化运营')}${sprintCard('chinese',cs,'大学语文')}</div>
   <div class="meta">考前冲刺一轮 20 题：错题和没答过的先来，同类里选择题先、解答题最后，答错隔几题再出现，连对 2 次才算过关。</div>
-  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b style="font-size:18px">Lv.${level()} · ${S._p.points} 积分</b><div class="meta">经验 ${S._p.exp} · 已签到 ${S._p.checkins.length} 天 · 成就 ${Object.keys(S._p.ach).length} 个</div></div>
-    <button class="btn gold" style="width:auto;padding:12px 18px;margin:0" onclick="checkin()">${S._p.checkins.includes(todayKey())?'已签到 ✓':'每日签到 +20'}</button></div>
-    <div class="grid" style="margin-top:14px">
-      <button class="btn" onclick="startPlan('data')">📅 数据化今日计划</button>
-      <button class="btn" onclick="startPlan('chinese')">📅 语文今日计划</button>
-      <button class="btn ghost" onclick="analytics()">📈 学习数据</button>
-      <button class="btn ghost" onclick="settingsPage()">⚙️ 设置</button>
-    </div></div>
   ${bigCard('data',ds,'数据化运营','市场判断 · 选品 · 竞店分析','看懂数据，把店铺运营明白','单选 50 · 多选 50 · 解答 15')}
   ${bigCard('chinese',cs,'大学语文','名篇精读 · 名句默写 · 写作','读懂篇目，把名句记牢','单选 47 · 多选 19 · 判断 10 · 填空 41 · 简答论述 42 · 写作 4')}`;
   window.scrollTo(0,0);
@@ -230,14 +172,6 @@ function subject(sub){
     ${mode('❌','错题重练','还剩 '+st.wrong+' 道待巩固',`start('${sub}','wrong')`)}
     ${mode('⭐','收藏练习','只练你标星的题',`start('${sub}','fav')`)}
   </div>
-  <div class="card"><b>🧠 智能错题管理</b><div class="grid" style="margin-top:12px">
-    <button class="btn ghost" onclick="startWrongCat('${sub}','due')">今日必复习</button>
-    <button class="btn ghost" onclick="startWrongCat('${sub}','recent')">最近新增错题</button>
-    <button class="btn ghost" onclick="startWrongCat('${sub}','freq')">高频错误</button>
-    <button class="btn ghost" onclick="startWrongCat('${sub}','unmastered')">还没掌握</button>
-    <button class="btn ghost" onclick="startWrongCat('${sub}','mastered')">已经掌握</button>
-    <button class="btn ghost" onclick="startFocus('${sub}')">🧘 专注模式</button>
-  </div></div>
   <div class="card"><b>🎯 薄弱点</b>${weak.length?weak.map(g=>`<div class="weakrow" onclick="startFilter('${sub}','${esc(g.k)}')"><span>${esc(g.k)}<br><span class="meta">答了 ${g.a} 题</span></span><span style="display:flex;align-items:center;gap:10px"><span class="wbar"><i style="width:${g.acc}%"></i></span><span class="pct">${g.acc}% ›</span></span></div>`).join(''):'<div class="meta" style="margin-top:8px">先刷几道题，这里会自动算你哪块最弱，点一下就能专练那块。</div>'}</div>
   <div class="card"><b>按题型练</b><div class="grid" style="margin-top:12px">${types.map(t=>`<button class="btn ghost" onclick="startFilter('${sub}','${TYPE[t]}')">${TYPE[t]}</button>`).join('')}</div></div>
   ${chapters.length?`<div class="card"><b>按篇目练</b><div class="grid" style="margin-top:12px">${chapters.map(c=>`<button class="btn ghost" onclick="startFilter('${sub}','${esc(c)}')">${esc(c)}</button>`).join('')}</div></div>`:''}
@@ -261,29 +195,6 @@ function buildQueue(sub,mode,filter){
   else qs=shuffle(qs);
   return qs;
 }
-function dueWrong(sub){const now=Date.now();return DATA[sub].qs.filter(q=>{const r=peek(sub,q.id);
- return r.w>0&&r.streak<2&&(!r.lastWrong||now-r.lastWrong>20*3600*1000||r.w>=2)})}
-function startPlan(sub){
- const wrong=shuffle(dueWrong(sub)).slice(0,10);
- const fresh=shuffle(DATA[sub].qs.filter(q=>!peek(sub,q.id).a)).sort(byType).slice(0,10);
- const weakK=weakList(sub)[0];
- const weak=weakK?shuffle(DATA[sub].qs.filter(q=>(TYPE[q.type]===weakK.k||q.chapter===weakK.k)&&!wrong.includes(q))).slice(0,5):[];
- const qs=[...wrong,...fresh,...weak].sort(byType);
- if(!qs.length){toast('今日计划已完成 🎉');return}
- session={sub,mode:'plan',filter:null,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length};
- render();
-}
-function startWrongCat(sub,cat){
- let qs=DATA[sub].qs.filter(q=>peek(sub,q.id).w>0);
- if(cat==='due')qs=dueWrong(sub);
- if(cat==='recent')qs=qs.sort((a,b)=>(peek(sub,b.id).lastWrong||0)-(peek(sub,a.id).lastWrong||0)).slice(0,30);
- if(cat==='freq')qs=qs.filter(q=>peek(sub,q.id).w>=2).sort((a,b)=>peek(sub,b.id).w-peek(sub,a.id).w);
- if(cat==='unmastered')qs=qs.filter(q=>peek(sub,q.id).streak<2);
- if(cat==='mastered')qs=qs.filter(q=>peek(sub,q.id).streak>=2);
- if(!qs.length){toast('这一类暂时没有题');return}
- session={sub,mode:'wrongcat',filter:cat,qs:[...qs].sort(byType),i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length};
- render();
-}
 function start(sub,mode){startQ(sub,mode,null)}
 function startFilter(sub,f){startQ(sub,'filter',f)}
 function startQ(sub,mode,filter){
@@ -298,7 +209,7 @@ function praise(){
   combo++;
   const words=['真棒！','答对了！','漂亮！','稳！','就是它！','拿捏了！'];
   const w=words[Math.floor(Math.random()*words.length)];
-  const sub='+'+(10+Math.min(combo-1,10))+' 积分 · '+(combo>=5?'🔥 连对 '+combo+' 题，状态拉满！':combo>=3?'🔥 连对 '+combo+' 题，继续冲！':combo===2?'连对 2 题，手感来了':'继续保持')+'';
+  const sub=combo>=5?'🔥 连对 '+combo+' 题，状态拉满！':combo>=3?'🔥 连对 '+combo+' 题，继续冲！':combo===2?'连对 2 题，手感来了':'';
   const el=document.createElement('div');el.className='praise';
   el.innerHTML='<div class="big2">✅ '+w+'</div>'+(sub?'<div class="sub2">'+sub+'</div>':'');
   document.body.appendChild(el);setTimeout(()=>el.remove(),1200);
@@ -309,12 +220,8 @@ function praise(){
     document.body.appendChild(c);setTimeout(()=>c.remove(),1600)}
 }
 function grade(q,ok){
-  const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;r.lastAt=Date.now();
-  const dk=todayKey();S._p.daily[dk]=S._p.daily[dk]||{a:0,c:0};S._p.daily[dk].a++;if(ok)S._p.daily[dk].c++;
-  if(ok){r.c++;r.streak++;const gain=10+Math.min(combo,10);S._p.points+=gain;S._p.exp+=gain;
-    if(session.mode!=='exam'){praise();beep([784,1047]);buzz(25)}}
-  else{r.w++;r.streak=0;r.lastWrong=Date.now();combo=0;if(session.mode!=='exam'){beep([330,262],0.16);buzz([35,50,35])}}
-  achCheck();
+  const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;
+  if(ok){r.c++;r.streak++;if(session.mode!=='exam')praise()}else{r.w++;r.streak=0;combo=0}
   save();
   if(session.mode==='sprint'){
     if(ok&&r.streak>=2)session.passed++;
@@ -352,8 +259,7 @@ function render(){
     feedback=`<div class="ans ${session.graded?'ok':'no'}">${session.graded?'✅ 答对了':'❌ 答错了'}\n${esc(answerText(q))}</div><div class="tip">💡 ${esc(tip(q))}</div>`;
   }
   const pct=Math.round(session.i/session.qs.length*100);
-  const focusHtml=session.focus?`<div class="focusbar"><span>🧘 专注中</span><span id="ftimer">00:00</span><span>连对 ${combo}</span></div>`:'';
-  app.innerHTML=focusHtml+`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
+  app.innerHTML=`<div class="top"><button class="back" onclick="subject('${sub}')">‹ 返回</button><span>${session.i+1} / ${session.qs.length}${session.mode==='sprint'?' · 已过关 '+session.passed:''}</span>
     <button class="back" onclick="toggleFav()">${r.fav?'⭐':'☆'} 收藏</button></div>
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="qcard"><span class="tag">${TYPE[q.type]}</span>${q.chapter?`<span class="tag">${esc(q.chapter)}</span>`:''}<span class="tag">第${q.no}题</span>
@@ -363,10 +269,6 @@ function render(){
     ${session.mode==='exam'&&session.i===session.qs.length-1?`<button class="btn gold" style="flex:2" onclick="finishExam()">交卷</button>`
       :`<button class="btn" style="flex:2" onclick="next()">下一题 ›</button>`}
   </div></div>`;
-  if(session.focus){clearInterval(focusTimer);focusTimer=setInterval(()=>{const el=document.getElementById('ftimer');
-    if(!el||!session||!session.focus){clearInterval(focusTimer);return}
-    const sec=Math.floor((Date.now()-session.focus)/1000);
-    el.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000)}
   window.scrollTo(0,0);
 }
 function toggleFav(){const q=cur(),r=rec(session.sub,q.id);r.fav=r.fav?0:1;save();render()}
@@ -416,45 +318,5 @@ function finishExam(){
   <button class="btn ghost" onclick="subject('${sub}')">回科目页</button>`;
   session=null;window.scrollTo(0,0);
 }
-function checkin(){const k=todayKey();if(S._p.checkins.includes(k)){toast('今天已经签到啦');return}
- S._p.checkins.push(k);S._p.points+=20;S._p.exp+=20;save();toast('签到成功 +20 积分 🎉');beep([659,880]);buzz(30);home()}
-function analytics(){
- const days=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);
-  const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-  days.push({lb:(d.getMonth()+1)+'/'+d.getDate(),...(S._p.daily[k]||{a:0,c:0})})}
- const max=Math.max(1,...days.map(x=>x.a));
- const weak=[...weakList('data').map(g=>({...g,sub:'数据化运营'})),...weakList('chinese').map(g=>({...g,sub:'大学语文'}))].sort((a,b)=>a.acc-b.acc).slice(0,6);
- app.innerHTML=`<button class="back" onclick="home()">‹ 返回首页</button><h1 style="font-size:30px">📈 学习数据</h1>
- <div class="card"><b>近 7 天答题量</b><div class="bars">${days.map(x=>`<div class="col"><div class="meta">${x.a}</div><div class="bar2" style="height:${Math.max(4,x.a/max*86)}px"></div><div class="lb">${x.lb}</div></div>`).join('')}</div>
- <div class="meta">今日已答 ${(S._p.daily[todayKey()]||{a:0}).a} 题 · Lv.${level()} · ${S._p.points} 积分 · 成就 ${Object.keys(S._p.ach).length} 个</div></div>
- <div class="card"><b>🎯 最需要加强</b>${weak.length?weak.map(g=>`<div class="weakrow"><span>${g.sub} · ${esc(g.k)}</span><span class="pct">${g.acc}%</span></div>`).join(''):'<div class="meta" style="margin-top:8px">先刷几道题，这里会算出你的薄弱点。</div>'}</div>`;
- window.scrollTo(0,0);
-}
-function settingsPage(){
- const row=(label,key)=>`<div class="setrow"><span>${label}</span><button class="switch ${S._set[key]?'on':''}" onclick="S._set['${key}']=S._set['${key}']?0:1;save();applySet();settingsPage()"><i></i></button></div>`;
- app.innerHTML=`<button class="back" onclick="home()">‹ 返回首页</button><h1 style="font-size:30px">⚙️ 设置</h1>
- <div class="card">${row('答题音效','sound')}${row('手机震动','vibe')}${row('动画效果','anim')}
- <div class="setrow"><span>外观</span><span><button class="btn ghost" style="width:auto;padding:10px 16px;margin:0" onclick="S._set.theme='light';save();applySet();settingsPage()">🌸 治愈浅色</button>
- <button class="btn ghost" style="width:auto;padding:10px 16px;margin:0" onclick="S._set.theme='dark';save();applySet();settingsPage()">🌙 深色</button></span></div>
- <div class="setrow"><span>字体大小</span><span>${['sm','md','lg'].map(f=>`<button class="btn ghost" style="width:auto;padding:10px 14px;margin:0" onclick="S._set.font='${f}';save();applySet();settingsPage()">${{sm:'小',md:'中',lg:'大'}[f]}</button>`).join(' ')}</span></div></div>
- <div class="card"><b>💾 数据备份</b><div class="meta" style="margin:8px 0">进度、错题、积分都保存在这台手机上。导出一份备份，换手机或清缓存后可恢复。</div>
- <div class="grid"><button class="btn" onclick="exportData()">导出备份</button>
- <button class="btn ghost" onclick="document.getElementById('imp').click()">导入恢复</button></div>
- <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(this)"></div>
- <div class="meta center">震动和音效取决于手机浏览器是否支持，不支持时自动只显示视觉反馈。</div>`;
- window.scrollTo(0,0);
-}
-function exportData(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='刷题备份.json';a.click();toast('备份已导出')}
-function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{try{S=JSON.parse(r.result);save();applySet();toast('恢复成功 🎉');home()}catch(e){toast('这个文件不对，恢复失败')}};
- r.readAsText(f)}
-let focusTimer=null;
-function startFocus(sub){
- const qs=buildQueue(sub,'sprint',null);
- session={sub,mode:'sprint',filter:null,qs,i:0,sel:new Set(),shown:false,graded:null,examAns:{},passed:0,total0:qs.length,focus:Date.now()};
- render();toast('🧘 专注模式开始');
-}
-applySet();
 home();
 </script></body></html>
