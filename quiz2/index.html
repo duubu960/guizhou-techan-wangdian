@@ -436,7 +436,7 @@ function grade(q,ok){
   const r=rec(session.sub,q.id);r.a++;r.last=ok?1:0;r.lastAt=Date.now();
   const dk=todayKey();S._p.daily[dk]=S._p.daily[dk]||{a:0,c:0};S._p.daily[dk].a++;if(ok)S._p.daily[dk].c++;
   if(ok){r.c++;r.streak++;const gain=10+Math.min(combo,10);S._p.points+=gain;S._p.exp+=gain;
-    if(session.mode!=='exam'&&session.mode!=='exam2'){praise();beep([784,1047]);buzz(25)}}
+    if(session.mode!=='exam'&&session.mode!=='exam2'){beep([784,1047]);buzz(25)}}
   else{r.w++;r.streak=0;r.lastWrong=Date.now();combo=0;if(session.mode!=='exam'&&session.mode!=='exam2'){beep([330,262],0.16);buzz([35,50,35])}}
   if(ok&&r.streak>=2)r.mark='mastered';if(!ok)r.mark='unmastered';
   r.due=Date.now()+(!ok?30*60e3:(r.streak>=3?7:r.streak===2?3:1)*864e5);
@@ -527,7 +527,6 @@ function pickSingle(k){
   session.sel=new Set([k]);session.lastPick=k;const q=cur(),ok=k===q.answer;
   if(session.mode==='exam'){session.examAns[q.id]=ok;session.examPick=session.examPick||{};session.examPick[q.id]=k;session.graded=ok;setTimeout(next,250);render();return}
   session.graded=ok;grade(q,ok);render();
-  if(ok){session.autoNext=true;setTimeout(()=>{if(session&&session.graded===true){session.autoNext=false;next()}},1900)}
 }
 function pickMulti(k){if(session.graded!==null)return;session.sel.has(k)?session.sel.delete(k):session.sel.add(k);render(true)}
 function submitMulti(){
